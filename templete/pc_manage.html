@@ -1,0 +1,1210 @@
+<!DOCTYPE html>
+<html lang="zh-CN" class="">
+<head>
+    <meta charset="utf-8"/>
+    <meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+    <title>苍穹AIPC客户端管理 Admin - Middleware Platform</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+    <!-- Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500&display=swap" rel="stylesheet"/>
+    <!-- Material Symbols -->
+    <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=swap" rel="stylesheet">
+    
+    <script>
+        tailwind.config = {
+            darkMode: "class",
+            theme: {
+                extend: {
+                    colors: {
+                        "primary": "#0f172a",
+                        "secondary": "#006686",
+                        "surface": "#f7f9fb",
+                        "on-surface": "#191c1e",
+                        "outline": "#76777d",
+                        "outline-variant": "#c6c6cd",
+                        "surface-container": "#eceef0",
+                        "surface-container-low": "#f2f4f6",
+                        "surface-container-high": "#e6e8ea",
+                        "surface-container-lowest": "#ffffff",
+                        "primary-fixed": "#dae2fd",
+                        "on-primary-fixed": "#131b2e",
+                        "secondary-container": "#7ed4fd",
+                        "on-secondary-container": "#005b78",
+                    },
+                    borderRadius: {
+                        "DEFAULT": "0.125rem",
+                        "sm": "0.125rem",
+                        "lg": "0.25rem",
+                        "xl": "0.5rem",
+                    },
+                    spacing: {
+                        "sm": "8px",
+                        "gutter": "24px",
+                        "md": "16px",
+                        "lg": "24px",
+                        "xl": "48px",
+                    },
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                        mono: ['JetBrains Mono', 'monospace'],
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        .material-symbols-outlined {
+            font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24;
+            display: inline-block;
+            vertical-align: middle;
+        }
+        .mono-font { font-family: 'JetBrains Mono', monospace; }
+        ::-webkit-scrollbar { width: 6px; height: 6px; }
+        ::-webkit-scrollbar-track { background: #f1f5f9; }
+        ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 3px; }
+        ::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+        .diff-added { background-color: #ecfdf5; color: #065f46; }
+        .diff-removed { background-color: #fef2f2; color: #991b1b; text-decoration: line-through; }
+        .canvas-dot-grid {
+            background-image: radial-gradient(#e2e8f0 1px, transparent 1px);
+            background-size: 24px 24px;
+        }
+        .glass-panel {
+            background: rgba(255, 255, 255, 0.8);
+            backdrop-filter: blur(12px);
+        }
+    </style>
+</head>
+<body class="bg-surface text-on-surface overflow-hidden">
+    <div id="root"></div>
+
+    <!-- Core React Libraries -->
+    <script src="https://unpkg.com/react@18/umd/react.development.js"></script>
+    <script src="https://unpkg.com/react-dom@18/umd/react-dom.development.js"></script>
+    <script src="https://unpkg.com/history@5/umd/history.development.js"></script>
+    <script src="https://unpkg.com/react-router@6.3.0/umd/react-router.development.js"></script>
+    <script src="https://unpkg.com/react-router-dom@6.3.0/umd/react-router-dom.development.js"></script>
+    <script src="https://unpkg.com/babel-standalone@6/babel.min.js"></script>
+
+    <script type="text/babel">
+        const { useState, useEffect } = React;
+        const { createRoot } = ReactDOM;
+        const { MemoryRouter, Routes, Route, Link, useNavigate, useLocation } = ReactRouterDOM;
+
+        // --- Common Layout Components ---
+
+        const SideNav = () => {
+            const location = useLocation();
+            const isActive = (path) => location.pathname === path;
+            
+            const navItems = [
+                { path: "/studio", icon: "psychology", label: "智能工作室" },
+                { path: "/specifications", icon: "settings_input_component", label: "接口规范治理" },
+                { path: "/workflows", icon: "account_tree", label: "接口可视化工作流" },
+                { path: "/templates", icon: "dashboard_customize", label: "模板制品库" },
+                { path: "/publish", icon: "rocket_launch", label: "发布管理" },
+                { path: "/permissions", icon: "admin_panel_settings", label: "权限管理" },
+                { path: "/logs", icon: "list_alt", label: "日志记录" },
+                { path: "/audit", icon: "policy", label: "审计合规" },
+            ];
+
+            return (
+                <aside className="w-[280px] h-screen fixed left-0 top-0 flex flex-col py-lg px-md border-r border-outline-variant bg-surface z-50">
+                    <div className="mb-xl px-sm">
+                        <h1 className="text-[20px] font-extrabold text-primary tracking-tight">苍穹AIPC客户端管理</h1>
+                        <p className="text-[12px] text-on-surface-variant opacity-60">Middleware Admin</p>
+                    </div>
+                    <nav className="flex-1 space-y-1">
+                        {navItems.map(item => (
+                            <Link 
+                                key={item.path}
+                                to={item.path}
+                                className={`flex items-center gap-3 px-sm py-2 transition-colors duration-150 ${
+                                    isActive(item.path) 
+                                    ? "text-primary font-bold border-r-2 border-primary bg-surface-container-low" 
+                                    : "text-on-surface-variant hover:bg-surface-container group"
+                                }`}
+                            >
+                                <span className="material-symbols-outlined">{item.icon}</span>
+                                <span className="text-[14px]">{item.label}</span>
+                            </Link>
+                        ))}
+                    </nav>
+                    <div className="mt-auto border-t border-outline-variant pt-lg space-y-1">
+                        <Link to="/settings" className="flex items-center gap-3 px-sm py-2 text-on-surface-variant hover:bg-surface-container transition-colors">
+                            <span className="material-symbols-outlined">settings</span>
+                            <span className="text-[14px]">设置</span>
+                        </Link>
+                        <div className="mt-4 px-sm py-3 bg-primary text-white rounded flex items-center justify-between cursor-pointer active:scale-95 duration-150">
+                            <span className="text-[12px] font-bold">系统状态</span>
+                            <div className="w-2 h-2 rounded-full bg-green-400 animate-pulse"></div>
+                        </div>
+                    </div>
+                </aside>
+            );
+        };
+
+        const Header = ({ title, showNewWorkflow = true }) => (
+            <header className="h-16 w-full flex justify-between items-center px-gutter border-b border-outline-variant bg-surface sticky top-0 z-40">
+                <div className="flex items-center gap-gutter">
+                    <span className="text-[18px] font-bold text-primary">{title}</span>
+                    <div className="h-8 w-[1px] bg-outline-variant"></div>
+                    <nav className="flex gap-md">
+                        <Link to="#" className="text-[12px] font-semibold text-primary border-b-2 border-primary pb-1">总览</Link>
+                        <Link to="/templates" className="text-[12px] font-semibold text-on-surface-variant hover:text-primary transition-all">模板制品库</Link>
+                    </nav>
+                </div>
+                <div className="flex items-center gap-md">
+                    {showNewWorkflow && (
+                        <button className="bg-primary text-white px-4 py-2 text-[12px] font-bold flex items-center gap-2 active:opacity-80 transition-opacity">
+                            <span className="material-symbols-outlined text-[18px]">add</span>
+                            立即使用AI新建组件
+                        </button>
+                    )}
+                    <div className="flex gap-sm">
+                        <button className="p-2 text-on-surface-variant hover:text-primary"><span className="material-symbols-outlined">notifications</span></button>
+                        <button className="p-2 text-on-surface-variant hover:text-primary"><span className="material-symbols-outlined">account_circle</span></button>
+                    </div>
+                </div>
+            </header>
+        );
+
+        // --- Page Components ---
+
+        const LoginPage = () => {
+            const navigate = useNavigate();
+            const [loading, setLoading] = useState(false);
+            const [success, setSuccess] = useState(false);
+
+            const handleSubmit = (e) => {
+                e.preventDefault();
+                setLoading(true);
+                setTimeout(() => {
+                    setLoading(false);
+                    setSuccess(true);
+                    setTimeout(() => navigate('/studio'), 500);
+                }, 1500);
+            };
+
+            return (
+                <div className="flex min-h-screen items-center justify-center p-gutter bg-surface">
+                    <div className="w-full max-w-[1000px] grid grid-cols-1 md:grid-cols-12 gap-md border border-outline-variant bg-white">
+                        <div className="md:col-span-5 flex flex-col justify-between p-lg border-r border-outline-variant">
+                            <div>
+                                <div className="flex items-center gap-sm mb-xl">
+                                    <div className="w-10 h-10 bg-primary flex items-center justify-center text-white">
+                                        <span className="material-symbols-outlined" style={{fontVariationSettings: "'FILL' 1"}}>place</span>
+                                    </div>
+                                    <div>
+                                        <h1 className="text-[20px] font-bold tracking-tight">苍穹AIPC客户端管理</h1>
+                                        <p className="text-[12px] uppercase tracking-widest text-on-surface-variant">Middleware System</p>
+                                    </div>
+                                </div>
+                                <div className="space-y-md">
+                                    <h2 className="text-[30px] font-bold leading-tight">系统登录</h2>
+                                    <p className="text-on-surface-variant">欢迎访问苍穹AIPC客户端管理终端。请使用您的受信任凭据初始化安全会话。</p>
+                                </div>
+                            </div>
+                            <div className="mt-xl pt-lg border-t border-outline-variant space-y-md">
+                                <div className="flex items-center gap-sm">
+                                    <span className="material-symbols-outlined text-secondary" style={{fontVariationSettings: "'FILL' 1"}}>verified_user</span>
+                                    <span className="text-[12px]">端到端加密已启用</span>
+                                </div>
+                                <div className="flex items-center gap-sm">
+                                    <span className="material-symbols-outlined text-secondary" style={{fontVariationSettings: "'FILL' 1"}}>lan</span>
+                                    <span className="text-[12px]">节点状态: 正常 (HK-04)</span>
+                                </div>
+                            </div>
+                        </div>
+                        <div className="md:col-span-7 p-xl flex flex-col justify-center">
+                            <form className="space-y-xl" onSubmit={handleSubmit}>
+                                <div className="space-y-xs">
+                                    <label className="text-[12px] text-on-surface-variant uppercase font-bold">账号名称</label>
+                                    <input className="w-full py-2 border-b border-outline-variant focus:outline-none focus:border-primary bg-transparent" placeholder="Quant ID / Email" required type="text"/>
+                                </div>
+                                <div className="space-y-xs">
+                                    <label className="text-[12px] text-on-surface-variant uppercase font-bold">安全密码</label>
+                                    <input className="w-full py-2 border-b border-outline-variant focus:outline-none focus:border-primary bg-transparent" placeholder="••••••••" required type="password"/>
+                                </div>
+                                <div className="flex items-center justify-between">
+                                    <label className="flex items-center gap-sm cursor-pointer"><input type="checkbox" className="rounded-none"/> <span className="text-[12px]">记住设备</span></label>
+                                    <a className="text-[12px] text-on-surface-variant hover:text-primary transition-colors" href="#">忘记密码？</a>
+                                </div>
+                                <button 
+                                    className={`w-full py-4 text-[12px] uppercase tracking-widest transition-all flex items-center justify-center gap-sm ${success ? 'bg-secondary text-white' : 'bg-primary text-white hover:opacity-90'}`}
+                                    disabled={loading || success}
+                                >
+                                    {loading ? (
+                                        <React.Fragment><div className="animate-spin h-4 w-4 border-2 border-white border-t-transparent rounded-full"></div> <span>正在验证...</span></React.Fragment>
+                                    ) : success ? (
+                                        <React.Fragment><span className="material-symbols-outlined">check_circle</span> <span>验证成功</span></React.Fragment>
+                                    ) : (
+                                        <React.Fragment><span>初始化安全会话</span> <span className="material-symbols-outlined text-sm">login</span></React.Fragment>
+                                    )}
+                                </button>
+                            </form>
+                            <div className="mt-xl grid grid-cols-2 gap-md">
+                                <div className="p-md bg-surface-container-low border border-outline-variant flex flex-col">
+                                    <span className="text-[12px] text-on-surface-variant">审计级别</span>
+                                    <span className="font-mono text-primary font-bold">TIER-4 COMPLIANT</span>
+                                </div>
+                                <div className="p-md bg-surface-container-low border border-outline-variant flex flex-col">
+                                    <span className="text-[12px] text-on-surface-variant">会话协议</span>
+                                    <span className="font-mono text-primary font-bold">GMSSL-FY v2.4</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            );
+        };
+
+        const AIStudio = () => {
+            const [showModal, setShowModal] = useState(false);
+            const [showVersionHistory, setShowVersionHistory] = useState(false);
+            const [showPreview, setShowPreview] = useState(false);
+            const [tradeSide, setTradeSide] = useState('buy');
+            const tsxCode = `<section className="col-span-12 lg:col-span-3 bg-white p-4 flex flex-col gap-4 overflow-y-auto">
+  <div className="bg-surface-container-low px-2 py-2 rounded border border-outline-variant/50 relative">
+    <input
+      placeholder="输入6位代码"
+      maxLength={6}
+      className="w-full bg-white border border-outline-variant rounded px-2.5 py-3 pr-24 text-base font-bold text-on-surface focus:outline-none focus:border-primary"
+    />
+    <div className="absolute right-3 top-1/2 -translate-y-1/2 flex flex-col items-end leading-tight pointer-events-none">
+      <span className="font-bold text-xs text-on-surface">国泰海通</span>
+      <div className="flex items-baseline gap-1 mt-0.5">
+        <span className="text-error font-bold text-xs">18.42</span>
+        <span className="text-[9px] text-error font-bold">+1.25%</span>
+      </div>
+    </div>
+  </div>
+  <div className="flex bg-surface-container-low p-1 rounded-lg">
+    <button onClick={() => setTradeSide('buy')} className={\`flex-1 py-1 font-bold text-xs uppercase transition-all \${tradeSide === 'buy' ? 'bg-white shadow-sm rounded-md text-error' : 'text-outline'}\`}>买入</button>
+    <button onClick={() => setTradeSide('sell')} className={\`flex-1 py-1 font-bold text-xs uppercase transition-all \${tradeSide === 'sell' ? 'bg-white shadow-sm rounded-md text-primary' : 'text-outline'}\`}>卖出</button>
+  </div>
+  <div className="space-y-4">
+    <div className="relative">
+      <label className="absolute left-2 top-1 text-[8px] text-outline font-bold uppercase">价格</label>
+      <input className="w-full bg-white border border-outline-variant rounded p-3 pt-4 text-right font-bold text-sm" defaultValue="18.42"/>
+    </div>
+    <div className="relative">
+      <label className="absolute left-2 top-1 text-[8px] text-outline font-bold uppercase">数量</label>
+      <input className="w-full bg-white border border-outline-variant rounded p-3 pt-4 text-right font-bold text-sm" placeholder="100"/>
+    </div>
+  </div>
+  <button className={\`w-full py-3 text-white font-bold rounded-lg hover:brightness-110 shadow-lg transition-colors \${tradeSide === 'buy' ? 'bg-error' : 'bg-primary'}\`}>{tradeSide === 'buy' ? '买入 国泰海通' : '卖出 国泰海通'}</button>
+  <div className="mt-auto px-3 py-2 bg-primary/5 rounded-lg border border-primary/20">
+    <div className="flex items-center gap-2 text-primary mb-1">
+      <span className="material-symbols-outlined text-[14px] animate-pulse">psychology</span>
+      <span className="text-[9px] font-bold uppercase">AI 助手</span>
+    </div>
+    <p className="text-[9px] text-on-surface-variant leading-snug">检测到大单护盘，支撑位 18.25。建议关注 MACD 金叉信号。</p>
+  </div>
+</section>`;
+            const codeLines = tsxCode.split('\n');
+            return (
+                <div className="ml-[280px]  w-screen h-screen flex flex-col">
+                    <Header title="AI智能界面生成管理" />
+                    <div className="flex-1 overflow-hidden flex bg-surface-container-low min-h-0">
+                        <div className="w-72 border-r border-outline-variant bg-white p-gutter space-y-gutter overflow-y-auto shrink-0">
+                            <section>
+                                <label className="text-[10px] font-bold uppercase block mb-sm text-on-surface-variant">模板基本信息</label>
+                                <input className="w-full py-2 border-b border-outline-variant text-[14px] focus:outline-none focus:border-secondary bg-transparent" defaultValue="买入卖出模块 v2.4" />
+                            </section>
+                            <section>
+                                <div className="flex justify-between items-center mb-sm">
+                                    <label className="text-[10px] font-bold uppercase text-on-surface-variant">窗格组件清单</label>
+                                    <button className="text-secondary text-[10px] font-bold hover:underline">+ 添加</button>
+                                </div>
+                                <div className="space-y-2">
+                                    {['实时 K 线图', '订单簿深度', '执行日志', '买卖委托组件'].map(c => (
+                                        <div key={c} className="flex justify-between p-sm border border-outline-variant rounded bg-surface-container-lowest cursor-move hover:border-secondary transition-colors">
+                                            <span className="text-[12px]">{c}</span>
+                                            <span className="material-symbols-outlined text-[14px] text-on-surface-variant">settings</span>
+                                        </div>
+                                    ))}
+                                </div>
+                            </section>
+                            <section>
+                                <div className="flex justify-between items-center mb-sm">
+                                    <label className="text-[10px] font-bold uppercase text-on-surface-variant">提示词模板列表</label>
+                                    <button className="text-secondary text-[10px] font-bold hover:underline">+ 新建</button>
+                                </div>
+                                <div className="space-y-2">
+                                    {[
+                                        { name: '买入卖出模块', ver: 'v2.4', active: true },
+                                        { name: '风险评估模型', ver: 'v2.1' },
+                                        { name: 'AI投研分析', ver: 'v1.8' },
+                                        { name: '自选股监控', ver: 'v1.2' },
+                                    ].map(t => (
+                                        <div key={t.name} className={`p-sm border rounded cursor-pointer transition-all ${t.active ? 'border-secondary bg-secondary/10' : 'border-outline-variant bg-surface-container-lowest hover:border-secondary'}`}>
+                                            <div className="flex justify-between items-center">
+                                                <span className="text-[12px] font-bold">{t.name}</span>
+                                                <span className="text-[10px] text-on-surface-variant">{t.ver}</span>
+                                            </div>
+                                        </div>
+                                    ))}
+                                </div>
+                            </section>
+                        </div>
+                        <section className="flex-1 flex flex-col border-r-0 p-gutter min-h-0">
+                            <div className="flex items-center justify-between mb-1 shrink-0">
+                                <div className="flex items-center gap-2 text-on-surface-variant">
+                                    <span className="text-[12px] font-medium">提示词工厂</span>
+                                    <span className="material-symbols-outlined text-[16px]">chevron_right</span>
+                                    <span className="text-[12px] font-bold text-primary">买入卖出模块 v2.4</span>
+                                </div>
+                                <select className="bg-white border border-outline-variant text-[12px] px-3 py-1.5 rounded">
+                                    <option>场景类型: 交易界面</option>
+                                    <option>场景类型: 行情界面</option>
+                                    <option>场景类型: AI界面</option>
+                                    <option>场景类型: 设计规范Design.md</option>
+                                    <option>场景类型: 工程规范Engineering.md</option>
+                                    <option>场景类型: 代码规范Code.md</option>
+                                </select>
+                            </div>
+                            <div className="bg-white border border-outline-variant flex-1 flex flex-col mb-4 overflow-hidden min-h-0">
+                                <div className="bg-surface-container-high px-md py-2 border-b border-outline-variant flex justify-between items-center shrink-0">
+                                    <div className="flex items-center gap-3">
+                                        <span className="text-[11px] font-bold text-on-surface-variant uppercase tracking-wider">TSX 代码</span>
+                                    </div>
+                                    <div className="flex items-center gap-2">
+                                        <button onClick={() => setShowPreview(true)} className={`text-[11px] px-3 py-1 rounded font-medium transition-colors ${showPreview ? 'bg-primary text-white' : 'border border-outline-variant bg-white text-on-surface hover:bg-surface-container'}`}>生成Web组件预览</button>
+                                        <button onClick={() => setShowPreview(false)} className={`text-[11px] px-3 py-1 rounded font-medium transition-colors ${!showPreview ? 'bg-primary text-white' : 'border border-outline-variant bg-white text-primary hover:bg-surface-container'}`}>TSX 代码</button>
+                                         <span className="material-symbols-outlined text-[18px] text-primary cursor-pointer hover:scale-110 transition-transform" title="查看版本历史" onClick={() => setShowVersionHistory(true)}>history</span>
+                                      
+                                     </div>
+                                </div>
+                                {!showPreview ? (
+                                    <div className="flex-1 flex bg-slate-50 min-h-0 overflow-hidden">
+                                        <div className="w-10 flex-shrink-0 bg-slate-100 border-r border-outline-variant text-[11px] text-on-surface-variant/50 py-md pl-2 pr-2 text-right select-none mono-font leading-[1.5]">
+                                            {codeLines.map((_, i) => (
+                                                <div key={i}>{i + 1}</div>
+                                            ))}
+                                        </div>
+                                        <textarea defaultValue={tsxCode} className="flex-1 p-md mono-font text-[11px] text-secondary leading-[1.5] resize-none focus:outline-none min-h-0" spellCheck={false} />
+                                    </div>
+                                ) : (
+                                    <div className="flex-1 p-gutter overflow-y-auto bg-background min-h-0">
+                                        <section className="max-w-[320px] bg-white p-4 flex flex-col gap-4 border border-outline-variant rounded-lg shadow-sm mx-auto">
+                                            <div className="bg-surface-container-low px-2 py-2 rounded border border-outline-variant/50 relative">
+                                                <input
+                                                    placeholder="输入6位代码"
+                                                    maxLength={6}
+                                                    className="w-full bg-white border border-outline-variant rounded px-2.5 py-3 pr-24 text-base font-bold text-on-surface focus:outline-none focus:border-primary"
+                                                />
+                                                <div className="absolute right-3 top-1/2 -translate-y-1/2 flex flex-col items-end leading-tight pointer-events-none">
+                                                    <span className="font-bold text-xs text-on-surface">国泰海通</span>
+                                                    <div className="flex items-baseline gap-1 mt-0.5">
+                                                        <span className="text-error font-bold text-xs">18.42</span>
+                                                        <span className="text-[9px] text-error font-bold">+1.25%</span>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                            <div className="flex bg-surface-container-low p-1 rounded-lg">
+                                                <button onClick={() => setTradeSide('buy')} className={`flex-1 py-1 font-bold text-xs uppercase transition-all ${tradeSide === 'buy' ? 'bg-white shadow-sm rounded-md text-error' : 'text-outline'}`}>买入</button>
+                                                <button onClick={() => setTradeSide('sell')} className={`flex-1 py-1 font-bold text-xs uppercase transition-all ${tradeSide === 'sell' ? 'bg-white shadow-sm rounded-md text-primary' : 'text-outline'}`}>卖出</button>
+                                            </div>
+                                            <div className="space-y-4">
+                                                <div className="relative">
+                                                    <label className="absolute left-2 top-1 text-[8px] text-outline font-bold uppercase">价格</label>
+                                                    <input className="w-full bg-white border border-outline-variant rounded p-3 pt-4 text-right font-bold text-sm" defaultValue="18.42"/>
+                                                </div>
+                                                <div className="relative">
+                                                    <label className="absolute left-2 top-1 text-[8px] text-outline font-bold uppercase">数量</label>
+                                                    <input className="w-full bg-white border border-outline-variant rounded p-3 pt-4 text-right font-bold text-sm" placeholder="100"/>
+                                                </div>
+                                            </div>
+                                            <button className={`w-full py-3 text-white font-bold rounded-lg hover:brightness-110 shadow-lg transition-colors ${tradeSide === 'buy' ? 'bg-error' : 'bg-primary'}`}>{tradeSide === 'buy' ? '买入 国泰海通' : '卖出 国泰海通'}</button>
+                                            <div className="mt-auto px-3 py-2 bg-primary/5 rounded-lg border border-primary/20">
+                                                <div className="flex items-center gap-2 text-primary mb-1">
+                                                    <span className="material-symbols-outlined text-[14px] animate-pulse">psychology</span>
+                                                    <span className="text-[9px] font-bold uppercase">AI 助手</span>
+                                                </div>
+                                                <p className="text-[9px] text-on-surface-variant leading-snug">检测到大单护盘，支撑位 18.25。建议关注 MACD 金叉信号。</p>
+                                            </div>
+                                        </section>
+                                    </div>
+                                )}
+                            </div>
+                            <div className="bg-white border border-outline-variant h-[220px] flex flex-col mb-4 overflow-hidden shrink-0">
+                                <div className="bg-surface-container-high px-md py-2 border-b border-outline-variant shrink-0">
+                                    <span className="text-[11px] font-bold text-on-surface-variant uppercase tracking-wider">界面提示词</span>
+                                </div>
+                                <textarea className="flex-1 p-md mono-font text-[12px] leading-relaxed resize-none focus:outline-none min-h-0" defaultValue={`# 买卖界面UI生成提示词\n\n当前需求：仅生成独立买卖委托交易组件，无需持仓、当日委托页面。
+界面强制要素：
+1. 顶部买入/卖出切换Tab；
+2. 股票代码输入框+证券名称市场只读展示；
+3. 委托价格输入框+涨跌停小字提示；
+4. 委托数量输入框+1/3/5/10成快捷按钮；
+5. 数量下方灰色最大可委托提示文本，资金不足标红；
+6. 底部提交委托按钮，非法条件置灰不可点击。
+交互要求：
+1. 代码输入自动调用/api/trade/stockInfo；
+2. 切换买卖Tab自动调用/api/trade/calcMaxEntrust刷新可委托数量；
+3. 提交按钮触发/api/trade/entrustSubmit，下单成功刷新资金、可委托数量；
+4. 前端本地校验：价格在跌停-涨停区间、买入数量100整数倍、卖出数量不超过可用持仓。
+输出要求：输出完整组件代码，包含样式、事件绑定、接口请求逻辑、数值计算函数。`} />
+                                <div className="border-t border-outline-variant bg-surface-container-lowest px-md py-2 flex items-center justify-between gap-3 shrink-0">
+                                    <div className="flex items-center gap-3">
+                                        <div className="flex items-center gap-2">
+                                            <label className="text-[10px] font-bold uppercase text-on-surface-variant">接口工作流</label>
+                                            <select multiple size="1" className="text-[11px] px-2 py-1 border border-outline-variant rounded bg-white text-on-surface w-[150px]">
+                                                <option selected>买入卖出工作流</option>
+                                                <option selected>资金可用工作流</option>
+                                                <option selected>持仓查询工作流</option>
+                                                <option>风控校验工作流</option>
+                                                <option>结算清算工作流</option>
+                                            </select>
+                                        </div>
+                                        <div className="flex items-center gap-2">
+                                            <label className="text-[10px] font-bold uppercase text-on-surface-variant">SPEC规范</label>
+                                            <select multiple size="1" className="text-[11px] px-2 py-1 border border-outline-variant rounded bg-white text-on-surface w-[150px]">
+                                                <option selected>design.md</option>
+                                                <option selected>code.md</option>
+                                                <option selected>arch.md</option>
+                                            </select>
+                                        </div>
+                                    </div>
+                                    <div className="flex items-center gap-2">
+                                        <button onClick={() => setShowModal(true)} className="text-[11px] px-3 py-1 bg-primary text-white rounded hover:bg-slate-800 font-medium transition-colors flex items-center gap-1">
+                                            <span className="material-symbols-outlined text-[14px]">play_arrow</span> 生成生组件成&自动测试
+                                        </button>
+                                        <button onClick={() => setShowVersionHistory(true)} className="text-[11px] px-3 py-1 border border-outline-variant bg-white text-on-surface rounded hover:bg-surface-container font-medium transition-colors flex items-center gap-1">
+                                            <span className="material-symbols-outlined text-[14px]">cloud_upload</span> 发布到版本库
+                                        </button>
+                                    </div>
+                                </div>
+                            </div>
+                        </section>
+                    </div>
+                    {showModal && (
+                        <div className="fixed inset-0 z-[60] flex items-center justify-center bg-black/20 backdrop-blur-sm">
+                            <div className="bg-white w-[600px] border border-outline shadow-2xl p-lg">
+                                <div className="flex justify-between items-center mb-md">
+                                    <h3 className="font-bold text-[16px]">测试生成中...</h3>
+                                    <span className="material-symbols-outlined cursor-pointer" onClick={() => setShowModal(false)}>close</span>
+                                </div>
+                                <div className="h-40 bg-slate-50 border border-outline-variant p-md flex items-center justify-center">
+                                    <div className="flex flex-col items-center gap-3">
+                                        <div className="w-8 h-8 border-4 border-primary border-t-transparent rounded-full animate-spin"></div>
+                                        <span className="text-[12px] text-on-surface-variant">正在连接后端推理集群 [Agent: Opencode-001]</span>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    )}
+                    {showVersionHistory && (
+                        <div className="fixed inset-0 z-[60] flex items-start justify-end p-gutter bg-black/10 backdrop-blur-sm" onClick={() => setShowVersionHistory(false)}>
+                            <div className="bg-white w-[420px] h-[calc(100vh-48px)] border border-outline shadow-2xl flex flex-col overflow-hidden" onClick={(e) => e.stopPropagation()}>
+                                <div className="flex justify-between items-center px-gutter py-md border-b border-outline-variant bg-surface-container-high shrink-0">
+                                    <h3 className="font-bold text-[16px] text-primary flex items-center gap-2"><span className="material-symbols-outlined">history</span> 版本历史</h3>
+                                    <span className="material-symbols-outlined cursor-pointer text-on-surface-variant hover:text-primary" onClick={() => setShowVersionHistory(false)}>close</span>
+                                </div>
+                                <div className="flex-1 p-gutter space-y-3 overflow-y-auto">
+                                    <div className="p-3 border border-primary bg-surface-container-low rounded-lg border-l-4 border-l-primary">
+                                        <div className="flex justify-between items-start mb-1">
+                                            <span className="text-[12px] font-bold text-primary">v2.4 (当前)</span>
+                                            <span className="text-[10px] text-on-surface-variant">10 分钟前</span>
+                                        </div>
+                                        <p className="text-[11px] text-on-surface-variant">优化了资产代码权重解析...</p>
+                                    </div>
+                                    <div className="p-3 border border-outline-variant bg-white rounded-lg opacity-80 hover:opacity-100 cursor-pointer transition-opacity">
+                                        <div className="flex justify-between items-start mb-1">
+                                            <span className="text-[12px] font-bold text-on-surface">v2.3</span>
+                                            <span className="text-[10px] text-on-surface-variant">1 小时前</span>
+                                        </div>
+                                        <p className="text-[11px] text-on-surface-variant">新增 Beta 分布参数校验...</p>
+                                    </div>
+                                    <div className="p-3 border border-outline-variant bg-white rounded-lg opacity-80 hover:opacity-100 cursor-pointer transition-opacity">
+                                        <div className="flex justify-between items-start mb-1">
+                                            <span className="text-[12px] font-bold text-on-surface">v2.2</span>
+                                            <span className="text-[10px] text-on-surface-variant">昨天</span>
+                                        </div>
+                                        <p className="text-[11px] text-on-surface-variant">修复多资产组合风险敞口计算...</p>
+                                    </div>
+                                    <div className="p-3 border border-outline-variant bg-white rounded-lg opacity-80 hover:opacity-100 cursor-pointer transition-opacity">
+                                        <div className="flex justify-between items-start mb-1">
+                                            <span className="text-[12px] font-bold text-on-surface">v2.1</span>
+                                            <span className="text-[10px] text-on-surface-variant">3 天前</span>
+                                        </div>
+                                        <p className="text-[11px] text-on-surface-variant">更新提示词基础框架，新增变量占位符...</p>
+                                    </div>
+                                </div>
+                                <div className="px-gutter py-md border-t border-outline-variant shrink-0">
+                                    <button className="w-full bg-primary text-white py-2 font-bold text-[13px] rounded hover:bg-slate-800 transition-colors">新建版本</button>
+                                </div>
+                            </div>
+                        </div>
+                    )}
+                </div>
+            );
+        };
+
+        const Specifications = () => {
+            const [specTab, setSpecTab] = useState('doc');
+            return (
+            <div className="ml-[280px] w-screen h-screen flex flex-col">
+                <Header title="接口规范管理" />
+                <main className="p-gutter overflow-y-auto">
+                    <div className="grid grid-cols-12 gap-lg">
+                        <div className="col-span-4 space-y-lg">
+                            <section className="bg-white border border-outline-variant rounded-sm overflow-hidden flex flex-col">
+                                <div className="p-md border-b border-outline-variant flex justify-between bg-surface-container-lowest">
+                                    <h3 className="font-bold">接口目录</h3>
+                                    <button className="text-primary"><span className="material-symbols-outlined">filter_list</span></button>
+                                </div>
+                                <div className="divide-y divide-outline-variant">
+                                    <div className="p-md bg-surface-container-low border-l-4 border-primary">
+                                        <div className="flex justify-between items-start mb-xs font-mono text-[12px]">
+                                            <span className="text-primary">POST /v2/trade/410411</span>
+                                            <span className="bg-blue-100 text-blue-800 px-1 rounded font-bold">STABLE</span>
+                                        </div>
+                                        <h4 className="font-bold text-[14px]">交易下单规范</h4>
+                                    </div>
+                                    <div className="p-md hover:bg-surface-container-low cursor-pointer">
+                                        <div className="flex justify-between items-start mb-xs font-mono text-[12px]">
+                                            <span className="text-primary">GET /v1/risk/exposure</span>
+                                            <span className="bg-surface-variant px-1 rounded font-bold">LEGACY</span>
+                                        </div>
+                                        <h4 className="font-bold text-[14px]">风险敞口查询接口</h4>
+                                    </div>
+                                </div>
+                            </section>
+                            <section className="bg-white border border-outline-variant rounded-sm p-md">
+                                <div className="flex items-center justify-between">
+                                    <h3 className="text-[12px] font-bold text-primary uppercase">AI 访问白名单</h3>
+                                    <div className="w-11 h-6 bg-secondary rounded-full relative"><div className="absolute right-1 top-1 w-4 h-4 bg-white rounded-full"></div></div>
+                                </div>
+                                <div className="flex gap-2 mt-4">
+                                    <span className="bg-surface-container text-[10px] px-2 py-1 font-bold">GPT-4-TURBO</span>
+                                    <span className="bg-surface-container text-[10px] px-2 py-1 font-bold">CLAUDE-3</span>
+                                </div>
+                            </section>
+                        </div>
+                        <div className="col-span-8 space-y-lg">
+                            <section className="bg-white border border-outline-variant rounded-sm flex flex-col h-[500px]">
+                                <div className="flex border-b border-outline-variant">
+                                    <button onClick={() => setSpecTab('doc')} className={`px-lg py-sm text-[12px] ${specTab === 'doc' ? 'border-t-2 border-primary bg-white font-bold' : 'hover:bg-surface-container-low'}`}>文档编辑 (MD)</button>
+                                    <button onClick={() => setSpecTab('schema')} className={`px-lg py-sm text-[12px] ${specTab === 'schema' ? 'border-t-2 border-primary bg-white font-bold' : 'hover:bg-surface-container-low'}`}>Schema 定义</button>
+                                </div>
+                                <div className="flex-1 p-md font-mono text-[13px] overflow-y-auto">
+                                    {specTab === 'doc' ? (
+                                        <div className="space-y-md">
+                                            <h1 className="font-bold text-lg"># 市场订单下单规范</h1>
+                                            <p className="text-sm">本接口用于高频交易工作流中的市价单批量执行，支持买入/卖出双向委托。</p>
+                                            <h2 className="font-bold text-sm mt-4">## 接口信息</h2>
+                                            <p className="text-sm">- **接口编号**：410410</p>
+                                            <p className="text-sm">- **接口名称**：证券委托</p>
+                                            <p className="text-sm">- **请求方式**：POST</p>
+                                            <p className="text-sm">- **接口地址**：/v2/market/order</p>
+                                            <h2 className="font-bold text-sm mt-4">## 前置依赖</h2>
+                                            <ul className="list-disc list-inside text-sm space-y-1">
+                                                <li>客户身份认证接口：/v1/auth/login（获取 session_token）</li>
+                                                <li>账户资金可用查询：/v2/account/cash（校验资金是否充足）</li>
+                                                <li>证券持仓查询：/v2/account/position（卖出前校验持仓）</li>
+                                                <li>股票基础信息：/v1/market/stockInfo（校验股票代码有效性）</li>
+                                                <li>风控校验：/v2/risk/check（下单前风控拦截）</li>
+                                            </ul>
+                                            <h2 className="font-bold text-sm mt-4">## 请求字段</h2>
+                                            <table className="w-full text-xs border-collapse">
+                                                <thead>
+                                                    <tr className="bg-surface-container-lowest">
+                                                        <th className="border border-outline-variant p-2 text-left font-bold">字段</th>
+                                                        <th className="border border-outline-variant p-2 text-left font-bold">类型</th>
+                                                        <th className="border border-outline-variant p-2 text-left font-bold">必填</th>
+                                                        <th className="border border-outline-variant p-2 text-left font-bold">说明</th>
+                                                    </tr>
+                                                </thead>
+                                                <tbody>
+                                                    <tr><td className="border border-outline-variant p-2 font-mono font-bold">Stkcode</td><td className="border border-outline-variant p-2">String</td><td className="border border-outline-variant p-2">是</td><td className="border border-outline-variant p-2">股票代码，如 600519</td></tr>
+                                                    <tr><td className="border border-outline-variant p-2 font-mono font-bold">stknum</td><td className="border border-outline-variant p-2">Integer</td><td className="border border-outline-variant p-2">是</td><td className="border border-outline-variant p-2">股票数量，买入必须是 100 整数倍</td></tr>
+                                                    <tr><td className="border border-outline-variant p-2 font-mono font-bold">stkprice</td><td className="border border-outline-variant p-2">Decimal</td><td className="border border-outline-variant p-2">是</td><td className="border border-outline-variant p-2">委托价格，必须在涨跌停范围内</td></tr>
+                                                    <tr><td className="border border-outline-variant p-2 font-mono font-bold">bsflag</td><td className="border border-outline-variant p-2">String</td><td className="border border-outline-variant p-2">是</td><td className="border border-outline-variant p-2">买卖方向：0b=买入，0s=卖出</td></tr>
+                                                    <tr><td className="border border-outline-variant p-2 font-mono font-bold">secuid</td><td className="border border-outline-variant p-2">String</td><td className="border border-outline-variant p-2">是</td><td className="border border-outline-variant p-2">证券账号</td></tr>
+                                                </tbody>
+                                            </table>
+                                            <h2 className="font-bold text-sm mt-4">## 响应字段</h2>
+                                            <table className="w-full text-xs border-collapse">
+                                                <thead>
+                                                    <tr className="bg-surface-container-lowest">
+                                                        <th className="border border-outline-variant p-2 text-left font-bold">字段</th>
+                                                        <th className="border border-outline-variant p-2 text-left font-bold">类型</th>
+                                                        <th className="border border-outline-variant p-2 text-left font-bold">说明</th>
+                                                    </tr>
+                                                </thead>
+                                                <tbody>
+                                                    <tr><td className="border border-outline-variant p-2 font-mono font-bold">order_id</td><td className="border border-outline-variant p-2">String</td><td className="border border-outline-variant p-2">委托编号，用于后续撤单</td></tr>
+                                                    <tr><td className="border border-outline-variant p-2 font-mono font-bold">status</td><td className="border border-outline-variant p-2">String</td><td className="border border-outline-variant p-2">pending / filled / rejected</td></tr>
+                                                    <tr><td className="border border-outline-variant p-2 font-mono font-bold">msg</td><td className="border border-outline-variant p-2">String</td><td className="border border-outline-variant p-2">返回信息，包含错误原因</td></tr>
+                                                </tbody>
+                                            </table>
+                                            <h2 className="font-bold text-sm mt-4">## 示例请求</h2>
+                                            <pre className="bg-slate-50 border border-outline-variant p-sm rounded text-xs">{`{
+  "Stkcode": "600519",
+  "stknum": 100,
+  "stkprice": 1800.00,
+  "bsflag": "0b",
+  "secuid": "A123456789"
+}`}</pre>
+                                        </div>
+                                    ) : (
+                                        <div className="space-y-4">
+                                            <div className="bg-slate-50 border border-outline-variant rounded-sm p-md">
+                                                <div className="flex items-center justify-between mb-md pb-sm border-b border-outline-variant">
+                                                    <div className="flex items-center gap-2">
+                                                        <span className="material-symbols-outlined text-[18px] text-primary">data_object</span>
+                                                        <span className="font-bold text-[14px]">接口：410410 证券委托</span>
+                                                    </div>
+                                                    <span className="text-[10px] text-on-surface-variant uppercase tracking-wider font-bold">POST /v2/trade/410411</span>
+                                                </div>
+                                                <div className="mb-3">
+                                                    <span className="text-[11px] font-bold text-primary uppercase block mb-2">请求参数 (Request Body)</span>
+                                                    <table className="w-full text-[11px]">
+                                                        <thead>
+                                                            <tr className="border-b border-outline-variant bg-surface-container-lowest">
+                                                                <th className="text-left p-2 font-bold">字段</th>
+                                                                <th className="text-left p-2 font-bold">类型</th>
+                                                                <th className="text-left p-2 font-bold">必填</th>
+                                                                <th className="text-left p-2 font-bold">说明</th>
+                                                            </tr>
+                                                        </thead>
+                                                        <tbody>
+                                                            <tr className="border-b border-outline-variant"><td className="p-2 font-mono font-bold">Stkcode</td><td className="p-2">String</td><td className="p-2">是</td><td className="p-2">股票代码</td></tr>
+                                                            <tr className="border-b border-outline-variant"><td className="p-2 font-mono font-bold">stknum</td><td className="p-2">Integer</td><td className="p-2">是</td><td className="p-2">股票数量</td></tr>
+                                                            <tr className="border-b border-outline-variant"><td className="p-2 font-mono font-bold">stkprice</td><td className="p-2">Decimal</td><td className="p-2">是</td><td className="p-2">价格</td></tr>
+                                                            <tr className="border-b border-outline-variant"><td className="p-2 font-mono font-bold">bsflag</td><td className="p-2">String</td><td className="p-2">是</td><td className="p-2">买卖方向：0b=买入，0s=卖出</td></tr>
+                                                            <tr><td className="p-2 font-mono font-bold">secuid</td><td className="p-2">String</td><td className="p-2">是</td><td className="p-2">证券账号</td></tr>
+                                                        </tbody>
+                                                    </table>
+                                                </div>
+                                                <div>
+                                                    <span className="text-[11px] font-bold text-primary uppercase block mb-2">响应参数 (Response)</span>
+                                                    <table className="w-full text-[11px]">
+                                                        <thead>
+                                                            <tr className="border-b border-outline-variant bg-surface-container-lowest">
+                                                                <th className="text-left p-2 font-bold">字段</th>
+                                                                <th className="text-left p-2 font-bold">类型</th>
+                                                                <th className="text-left p-2 font-bold">说明</th>
+                                                            </tr>
+                                                        </thead>
+                                                        <tbody>
+                                                            <tr className="border-b border-outline-variant"><td className="p-2 font-mono font-bold">order_id</td><td className="p-2">String</td><td className="p-2">委托编号</td></tr>
+                                                            <tr className="border-b border-outline-variant"><td className="p-2 font-mono font-bold">status</td><td className="p-2">String</td><td className="p-2">委托状态：pending/filled/rejected</td></tr>
+                                                            <tr><td className="p-2 font-mono font-bold">msg</td><td className="p-2">String</td><td className="p-2">返回信息</td></tr>
+                                                        </tbody>
+                                                    </table>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    )}
+                                </div>
+                            </section>
+                        </div>
+                    </div>
+                </main>
+            </div>
+            );
+        };
+
+        const Workflows = () => (
+            <div className="ml-[280px] w-screen h-screen flex flex-col">
+                <Header title="业务工作流编排" />
+                <div className="flex-1 flex overflow-hidden">
+                    <aside className="w-72 border-r border-outline-variant bg-white flex flex-col p-md gap-lg overflow-y-auto">
+                        <div>
+                            <label className="text-[10px] font-bold uppercase tracking-wider mb-sm block">可用接口 (Nodes)</label>
+                            <div className="space-y-sm">
+                                {['数据源接口', 'ETL 处理器', 'Quant 计算引擎'].map(node => (
+                                    <div key={node} className="p-sm bg-surface-container-low border border-outline-variant rounded flex items-center gap-3 cursor-move hover:border-secondary">
+                                        <span className="material-symbols-outlined text-secondary">database</span>
+                                        <div><p className="text-[14px] font-semibold">{node}</p><p className="text-[10px] opacity-60">System Module</p></div>
+                                    </div>
+                                ))}
+                            </div>
+                        </div>
+                    </aside>
+                    <section className="flex-1 relative canvas-dot-grid bg-background overflow-hidden">
+                        <div className="absolute top-20 left-20 w-56 p-md bg-white border border-primary shadow-sm rounded-lg">
+                            <div className="flex justify-between items-start mb-md">
+                                <span className="px-2 py-0.5 bg-secondary-container text-on-secondary-container text-[10px] font-bold rounded">TRIGGER</span>
+                                <span className="material-symbols-outlined text-on-surface-variant text-[16px]">drag_indicator</span>
+                            </div>
+                            <h3 className="font-bold text-[14px] mb-xs">实时行情触发</h3>
+                            <p className="text-[11px] opacity-60">Market Data Feed Ingestion</p>
+                        </div>
+                        <svg className="absolute inset-0 w-full h-full pointer-events-none">
+                            <path d="M 304 140 C 400 140, 350 240, 440 240" fill="none" stroke="#006686" strokeDasharray="4" strokeWidth="2"></path>
+                        </svg>
+                        <div className="absolute top-48 left-[440px] w-64 p-md bg-white border border-outline-variant shadow-sm rounded-lg">
+                            <div className="flex justify-between mb-md">
+                                <span className="px-2 py-0.5 bg-surface-container-highest text-[10px] font-bold rounded">LOGIC</span>
+                            </div>
+                            <h3 className="font-bold text-[14px] mb-xs">异常点过滤</h3>
+                            <div className="bg-surface-container-low p-sm rounded border border-outline-variant text-[11px] font-mono text-secondary">if tick.price > 1.05 * avg: drop()</div>
+                        </div>
+                        <div className="absolute bottom-md left-md flex gap-sm">
+                            <div className="flex items-center bg-white border border-outline-variant rounded p-1">
+                                <button className="p-1 hover:bg-surface-container"><span className="material-symbols-outlined">add</span></button>
+                                <span className="px-4 font-mono text-[12px]">100%</span>
+                                <button className="p-1 hover:bg-surface-container"><span className="material-symbols-outlined">remove</span></button>
+                            </div>
+                        </div>
+                    </section>
+                </div>
+            </div>
+        );
+
+        const Templates = () => (
+            <div className="ml-[280px] w-screen h-screen flex flex-col">
+                <Header title="布局模板管理" />
+                <div className="flex-1 flex overflow-hidden">
+                    <div className="w-80 border-r border-outline-variant bg-white p-lg space-y-xl overflow-y-auto">
+                        <section>
+                            <label className="text-[10px] font-bold uppercase block mb-sm">模板基本信息</label>
+                            <input className="w-full py-2 border-b border-outline-variant text-[14px] focus:outline-none focus:border-secondary" defaultValue="Alpha-Trading-Desk-V2" />
+                        </section>
+                        <section>
+                            <div className="flex justify-between items-center mb-sm">
+                                <label className="text-[10px] font-bold uppercase">窗格组件清单</label>
+                                <button className="text-secondary text-[10px] font-bold">+ 添加</button>
+                            </div>
+                            <div className="space-y-2">
+                                {['实时 K 线图', '订单簿深度', '执行日志'].map(c => (
+                                    <div key={c} className="flex justify-between p-sm border border-outline-variant rounded bg-surface-container-lowest cursor-move">
+                                        <span className="text-[12px]">{c}</span>
+                                        <span className="material-symbols-outlined text-[14px]">settings</span>
+                                    </div>
+                                ))}
+                            </div>
+                        </section>
+                    </div>
+                    <div className="flex-1 bg-surface-container-low p-gutter flex flex-col">
+                        <div className="grid grid-cols-12 grid-rows-6 gap-base flex-1">
+                            <div className="col-span-8 row-span-4 bg-white border border-outline-variant flex flex-col">
+                                <div className="h-8 border-b border-outline-variant px-sm flex items-center justify-between bg-surface-container-low text-[11px] font-bold">
+                                    <span>BTC/USDT - 实时 K 线</span>
+                                    <span className="material-symbols-outlined text-[14px]">close</span>
+                                </div>
+                                <div className="flex-1 bg-slate-100 flex items-center justify-center opacity-40">
+                                    <span className="material-symbols-outlined text-[48px]">show_chart</span>
+                                </div>
+                            </div>
+                            <div className="col-span-4 row-span-3 bg-white border border-outline-variant flex flex-col">
+                                <div className="h-8 border-b border-outline-variant px-sm flex items-center justify-between bg-surface-container-low text-[11px] font-bold">
+                                    <span>订单簿深度</span>
+                                </div>
+                                <div className="flex-1 p-sm space-y-1 font-mono text-[10px]">
+                                    <div className="flex justify-between text-red-500"><span>28450.50</span><span>0.421</span></div>
+                                    <div className="flex justify-between text-green-500"><span>28447.10</span><span>2.115</span></div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        );
+
+        const PublishManagement = () => (
+            <div className="ml-[280px] w-screen h-screen flex flex-col">
+                <Header title="发布管理" />
+                <div className="flex-1 flex overflow-hidden">
+                    <div className="w-80 border-r border-outline-variant bg-white p-lg space-y-lg overflow-y-auto shrink-0">
+                        <section>
+                            <div className="flex justify-between items-center mb-sm">
+                                <label className="text-[10px] font-bold uppercase">组件功能列表</label>
+                                <button className="text-secondary text-[10px] font-bold hover:underline">+ 新建</button>
+                            </div>
+                            <div className="space-y-2">
+                                {[
+                                    { name: '买卖委托交易组件', status: '已发布', active: true, calls: 12840 },
+                                    { name: '资产组合风险评估', status: '已发布', active: false, calls: 5623 },
+                                    { name: '实时 K 线行情模块', status: '测试中', active: false, calls: 842 },
+                                    { name: '客户资金查询接口', status: '已发布', active: false, calls: 34201 },
+                                    { name: '持仓明细管理', status: '已下架', active: false, calls: 0 },
+                                    { name: 'AI 智能选股模块', status: '测试中', active: false, calls: 256 },
+                                ].map((item, idx) => (
+                                    <div key={idx} className={`p-sm border rounded cursor-pointer transition-all ${item.active ? 'border-secondary bg-secondary/5' : 'border-outline-variant hover:border-secondary bg-surface-container-lowest'}`}>
+                                        <div className="flex justify-between items-start mb-1">
+                                            <span className="text-[13px] font-bold text-on-surface">{item.name}</span>
+                                            <span className={`text-[10px] px-2 py-0.5 rounded ${item.status === '已发布' ? 'bg-green-100 text-green-700' : item.status === '测试中' ? 'bg-yellow-100 text-yellow-700' : 'bg-gray-100 text-gray-600'}`}>{item.status}</span>
+                                        </div>
+                                        <div className="text-[11px] text-on-surface-variant">调用次数: {item.calls.toLocaleString()}</div>
+                                    </div>
+                                ))}
+                            </div>
+                        </section>
+                        <section>
+                            <label className="text-[10px] font-bold uppercase block mb-sm">快速筛选</label>
+                            <div className="space-y-1 text-[12px]">
+                                {['全部', '已发布', '测试中', '已下架'].map(f => (
+                                    <div key={f} className="flex items-center gap-2 py-1 text-on-surface-variant hover:text-primary cursor-pointer">
+                                        <span className="material-symbols-outlined text-[14px]">radio_button_unchecked</span>
+                                        <span>{f}</span>
+                                    </div>
+                                ))}
+                            </div>
+                        </section>
+                    </div>
+                    <div className="flex-1 bg-surface-container-low overflow-y-auto p-gutter space-y-gutter">
+                        <div className="bg-white border border-outline-variant p-lg">
+                            <div className="flex justify-between items-start mb-md">
+                                <div>
+                                    <h2 className="text-[18px] font-bold text-primary mb-1">买卖委托交易组件</h2>
+                                    <div className="flex items-center gap-3 text-[12px] text-on-surface-variant">
+                                        <span>当前版本: v2.4.1</span>
+                                        <span>|</span>
+                                        <span>状态: 已发布</span>
+                                        <span>|</span>
+                                        <span>发布时间: 2026-06-15 14:32</span>
+                                    </div>
+                                </div>
+                                <div className="flex items-center gap-2">
+                                    <button className="px-4 py-2 border border-outline-variant bg-white text-[13px] font-medium rounded hover:bg-surface-container transition-colors">功能预览</button>
+                                    <button className="px-4 py-2 border border-outline-variant bg-white text-[13px] font-medium rounded hover:bg-surface-container transition-colors">定向客户推送</button>
+                                    <button className="px-4 py-2 border border-outline-variant bg-white text-[13px] font-medium rounded hover:bg-surface-container transition-colors text-yellow-700">下架</button>
+                                    <button className="px-4 py-2 bg-primary text-white text-[13px] font-medium rounded hover:bg-slate-800 transition-colors">发布新版本</button>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div className="grid grid-cols-4 gap-lg">
+                            <div className="bg-white border border-outline-variant p-lg">
+                                <div className="text-[11px] text-on-surface-variant uppercase font-bold mb-sm">总调用次数</div>
+                                <div className="text-[24px] font-bold text-primary">12,840</div>
+                                <div className="text-[11px] text-green-600 mt-1">↑ 12.5% 较上周</div>
+                            </div>
+                            <div className="bg-white border border-outline-variant p-lg">
+                                <div className="text-[11px] text-on-surface-variant uppercase font-bold mb-sm">今日调用</div>
+                                <div className="text-[24px] font-bold text-on-surface">1,243</div>
+                                <div className="text-[11px] text-on-surface-variant mt-1">平均 52 次/小时</div>
+                            </div>
+                            <div className="bg-white border border-outline-variant p-lg">
+                                <div className="text-[11px] text-on-surface-variant uppercase font-bold mb-sm">成功调用率</div>
+                                <div className="text-[24px] font-bold text-green-600">99.2%</div>
+                                <div className="text-[11px] text-on-surface-variant mt-1">失败 102 次</div>
+                            </div>
+                            <div className="bg-white border border-outline-variant p-lg">
+                                <div className="text-[11px] text-on-surface-variant uppercase font-bold mb-sm">覆盖客户数</div>
+                                <div className="text-[24px] font-bold text-on-surface">2,456</div>
+                                <div className="text-[11px] text-primary mt-1">查看详情 →</div>
+                            </div>
+                        </div>
+
+                        <div className="bg-white border border-outline-variant">
+                            <div className="px-lg py-sm border-b border-outline-variant bg-surface-container-high flex justify-between items-center shrink-0">
+                                <span className="text-[12px] font-bold text-on-surface-variant uppercase tracking-wider">版本管理与回退</span>
+                                <div className="flex items-center gap-2">
+                                    <select className="text-[11px] px-2 py-1 border border-outline-variant rounded bg-white">
+                                        <option>按版本号</option>
+                                        <option>按发布时间</option>
+                                    </select>
+                                </div>
+                            </div>
+                            <div className="overflow-x-auto">
+                                <table className="w-full text-[12px]">
+                                    <thead>
+                                        <tr className="bg-surface-container">
+                                            <th className="text-left py-2 px-lg font-bold text-on-surface-variant uppercase text-[11px]">版本号</th>
+                                            <th className="text-left py-2 px-lg font-bold text-on-surface-variant uppercase text-[11px]">发布时间</th>
+                                            <th className="text-left py-2 px-lg font-bold text-on-surface-variant uppercase text-[11px]">发布人</th>
+                                            <th className="text-left py-2 px-lg font-bold text-on-surface-variant uppercase text-[11px]">状态</th>
+                                            <th className="text-left py-2 px-lg font-bold text-on-surface-variant uppercase text-[11px]">调用次数</th>
+                                            <th className="text-left py-2 px-lg font-bold text-on-surface-variant uppercase text-[11px]">备注</th>
+                                            <th className="text-right py-2 px-lg font-bold text-on-surface-variant uppercase text-[11px]">操作</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        {[
+                                            { ver: 'v2.4.1', time: '2026-06-15 14:32', user: '张伟', status: '已发布', calls: 8420, note: '修复委托价格精度问题', current: true },
+                                            { ver: 'v2.4.0', time: '2026-06-10 09:15', user: '李娜', status: '已发布', calls: 3520, note: '新增快捷下单功能', current: false },
+                                            { ver: 'v2.3.2', time: '2026-05-28 16:40', user: '王强', status: '历史版本', calls: 900, note: '优化查询性能', current: false },
+                                            { ver: 'v2.3.1', time: '2026-05-15 11:20', user: '赵敏', status: '已回退', calls: 0, note: '存在登录态问题', current: false },
+                                            { ver: 'v2.3.0', time: '2026-05-01 10:00', user: '张伟', status: '历史版本', calls: 0, note: '重构交易流程', current: false },
+                                        ].map((row, idx) => (
+                                            <tr key={idx} className={`border-b border-outline-variant ${row.current ? 'bg-secondary/5' : 'hover:bg-surface-container-lowest'}`}>
+                                                <td className="py-3 px-lg font-bold text-primary">{row.ver}</td>
+                                                <td className="py-3 px-lg text-on-surface-variant">{row.time}</td>
+                                                <td className="py-3 px-lg text-on-surface">{row.user}</td>
+                                                <td className="py-3 px-lg">
+                                                    <span className={`text-[10px] px-2 py-0.5 rounded ${row.status === '已发布' ? 'bg-green-100 text-green-700' : row.status === '历史版本' ? 'bg-gray-100 text-gray-600' : 'bg-orange-100 text-orange-700'}`}>{row.status}</span>
+                                                </td>
+                                                <td className="py-3 px-lg text-on-surface font-mono">{row.calls.toLocaleString()}</td>
+                                                <td className="py-3 px-lg text-on-surface-variant text-[11px]">{row.note}</td>
+                                                <td className="py-3 px-lg text-right">
+                                                    <div className="flex justify-end gap-2">
+                                                        <button className="text-[11px] text-primary hover:underline">预览</button>
+                                                        {!row.current && <button className="text-[11px] text-yellow-700 hover:underline">回退到此版本</button>}
+                                                        {row.current && <span className="text-[11px] text-on-surface-variant">当前版本</span>}
+                                                    </div>
+                                                </td>
+                                            </tr>
+                                        ))}
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+
+                        <div className="bg-white border border-outline-variant">
+                            <div className="px-lg py-sm border-b border-outline-variant bg-surface-container-high flex justify-between items-center shrink-0">
+                                <span className="text-[12px] font-bold text-on-surface-variant uppercase tracking-wider">定向客户推送管理</span>
+                                <button className="text-[11px] px-3 py-1 bg-secondary text-white rounded hover:bg-secondary/80 transition-colors font-medium">+ 新建推送</button>
+                            </div>
+                            <div className="p-lg space-y-md">
+                                <div className="grid grid-cols-3 gap-md">
+                                    <div className="p-md border border-outline-variant rounded bg-surface-container-lowest">
+                                        <div className="flex justify-between items-start mb-2">
+                                            <span className="text-[12px] font-bold text-primary">VIP 客户专属推送</span>
+                                            <span className="text-[10px] px-2 py-0.5 rounded bg-green-100 text-green-700">推送中</span>
+                                        </div>
+                                        <div className="text-[11px] text-on-surface-variant mb-2">目标客户: 328 户</div>
+                                        <div className="text-[11px] text-on-surface-variant mb-2">推送版本: v2.4.1</div>
+                                        <div className="flex gap-2 text-[11px]">
+                                            <button className="text-primary hover:underline">查看明细</button>
+                                            <button className="text-yellow-700 hover:underline">暂停推送</button>
+                                        </div>
+                                    </div>
+                                    <div className="p-md border border-outline-variant rounded bg-surface-container-lowest">
+                                        <div className="flex justify-between items-start mb-2">
+                                            <span className="text-[12px] font-bold text-primary">机构客户白名单</span>
+                                            <span className="text-[10px] px-2 py-0.5 rounded bg-green-100 text-green-700">推送中</span>
+                                        </div>
+                                        <div className="text-[11px] text-on-surface-variant mb-2">目标客户: 56 户</div>
+                                        <div className="text-[11px] text-on-surface-variant mb-2">推送版本: v2.4.1</div>
+                                        <div className="flex gap-2 text-[11px]">
+                                            <button className="text-primary hover:underline">查看明细</button>
+                                            <button className="text-yellow-700 hover:underline">暂停推送</button>
+                                        </div>
+                                    </div>
+                                    <div className="p-md border border-outline-variant rounded bg-surface-container-lowest">
+                                        <div className="flex justify-between items-start mb-2">
+                                            <span className="text-[12px] font-bold text-on-surface">内部测试环境</span>
+                                            <span className="text-[10px] px-2 py-0.5 rounded bg-gray-100 text-gray-600">已停止</span>
+                                        </div>
+                                        <div className="text-[11px] text-on-surface-variant mb-2">目标客户: 12 户</div>
+                                        <div className="text-[11px] text-on-surface-variant mb-2">推送版本: v2.4.0</div>
+                                        <div className="flex gap-2 text-[11px]">
+                                            <button className="text-primary hover:underline">查看明细</button>
+                                            <button className="text-primary hover:underline">重新推送</button>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div className="bg-white border border-outline-variant">
+                            <div className="px-lg py-sm border-b border-outline-variant bg-surface-container-high flex justify-between items-center shrink-0">
+                                <span className="text-[12px] font-bold text-on-surface-variant uppercase tracking-wider">调用次数统计 (近 7 天)</span>
+                                <div className="flex gap-2 text-[11px]">
+                                    <button className="px-3 py-1 bg-primary text-white rounded">近 7 天</button>
+                                    <button className="px-3 py-1 border border-outline-variant rounded hover:bg-surface-container">近 30 天</button>
+                                    <button className="px-3 py-1 border border-outline-variant rounded hover:bg-surface-container">近 90 天</button>
+                                </div>
+                            </div>
+                            <div className="p-lg">
+                                <div className="flex items-end justify-between h-48 gap-2">
+                                    {[
+                                        { day: '06-13', val: 68 }, { day: '06-14', val: 82 },
+                                        { day: '06-15', val: 75 }, { day: '06-16', val: 91 },
+                                        { day: '06-17', val: 95 }, { day: '06-18', val: 78 },
+                                        { day: '06-19', val: 100 },
+                                    ].map((d, idx) => (
+                                        <div key={idx} className="flex-1 flex flex-col items-center gap-1">
+                                            <div className="text-[10px] text-on-surface-variant font-mono">{Math.round(d.val * 12.4)}</div>
+                                            <div className="w-full bg-gradient-to-t from-primary to-secondary rounded-t" style={{ height: `${d.val}%` }}></div>
+                                            <div className="text-[10px] text-on-surface-variant">{d.day}</div>
+                                        </div>
+                                    ))}
+                                </div>
+                                <div className="mt-4 grid grid-cols-3 gap-md pt-md border-t border-outline-variant">
+                                    <div>
+                                        <div className="text-[11px] text-on-surface-variant mb-1">平均日调用</div>
+                                        <div className="text-[18px] font-bold text-primary">1,834 次</div>
+                                    </div>
+                                    <div>
+                                        <div className="text-[11px] text-on-surface-variant mb-1">峰值调用</div>
+                                        <div className="text-[18px] font-bold text-on-surface">2,451 次 (06-17)</div>
+                                    </div>
+                                    <div>
+                                        <div className="text-[11px] text-on-surface-variant mb-1">总调用</div>
+                                        <div className="text-[18px] font-bold text-on-surface">12,840 次</div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        );
+
+        const Permissions = () => (
+            <div className="ml-[280px] w-screen h-screen flex flex-col">
+                <Header title="角色权限配置" />
+                <main className="p-gutter bg-surface overflow-y-auto">
+                    <div className="grid grid-cols-12 gap-lg">
+                        <div className="col-span-3 bg-white border border-outline-variant p-md flex flex-col h-[calc(100vh-160px)]">
+                            <h3 className="font-bold text-primary mb-md">角色列表</h3>
+                            <div className="space-y-2 flex-1">
+                                <div className="p-md bg-surface-container-low border-l-4 border-primary">
+                                    <div className="font-bold text-primary text-[14px]">超级管理员</div>
+                                    <div className="text-[11px] opacity-60">系统全权限访问</div>
+                                </div>
+                                <div className="p-md hover:bg-surface-container cursor-pointer transition-all">
+                                    <div className="font-bold text-[14px]">策略分析师</div>
+                                    <div className="text-[11px] opacity-60">查看规格、运行 AI</div>
+                                </div>
+                            </div>
+                        </div>
+                        <div className="col-span-9 bg-white border border-outline-variant p-lg flex flex-col min-h-[600px]">
+                            <div className="flex justify-between items-center border-b border-outline-variant pb-md mb-lg">
+                                <div>
+                                    <h3 className="font-bold text-[18px]">权限分配: 超级管理员</h3>
+                                    <p className="text-[14px] opacity-60">定义该角色的细粒度操作权限</p>
+                                </div>
+                                <button className="bg-primary text-white px-lg py-2 rounded">保存修改</button>
+                            </div>
+                            <div className="space-y-8">
+                                {['系统规格管理', 'AI 实验室', '工作流引擎'].map(module => (
+                                    <section key={module}>
+                                        <div className="flex items-center gap-2 mb-md font-bold text-primary">
+                                            <span className="material-symbols-outlined text-secondary">database</span>
+                                            {module}
+                                        </div>
+                                        <div className="grid grid-cols-4 gap-sm">
+                                            {['VIEW', 'EDIT', 'AUDIT', 'PUBLISH'].map(action => (
+                                                <label key={action} className="p-md border border-outline-variant rounded-lg flex flex-col cursor-pointer hover:border-secondary">
+                                                    <div className="flex justify-between mb-sm"><span className="text-[10px] font-bold">{action}</span><input type="checkbox" defaultChecked /></div>
+                                                    <div className="text-[14px] font-bold">{action}</div>
+                                                </label>
+                                            ))}
+                                        </div>
+                                    </section>
+                                ))}
+                            </div>
+                        </div>
+                    </div>
+                </main>
+            </div>
+        );
+
+        const Logs = () => (
+            <div className="ml-[280px] w-screen h-screen flex flex-col">
+                <Header title="系统管理与日志" />
+                <main className="p-gutter overflow-y-auto">
+                    <section className="mb-xl grid grid-cols-4 gap-lg">
+                        {[
+                            { label: 'CPU 使用率', val: '14.2%', icon: 'memory' },
+                            { label: '内存负载', val: '4.8GB / 32GB', icon: 'database' },
+                            { label: '活动连接', val: '1,024', icon: 'lan' },
+                            { label: '磁盘空间', val: '82% 可用', icon: 'hard_drive' }
+                        ].map(stat => (
+                            <div key={stat.label} className="bg-white border border-outline-variant p-lg">
+                                <div className="flex justify-between items-center mb-2"><span className="text-[12px] opacity-60">{stat.label}</span><span className="material-symbols-outlined text-secondary">{stat.icon}</span></div>
+                                <div className="text-[24px] font-mono font-bold">{stat.val}</div>
+                            </div>
+                        ))}
+                    </section>
+                    <section className="bg-white border border-outline-variant">
+                        <div className="p-lg border-b border-outline-variant flex justify-between">
+                            <h3 className="font-bold">审计日志</h3>
+                            <button className="text-[12px] font-bold border border-outline-variant px-3 py-1">导出 CSV</button>
+                        </div>
+                        <table className="w-full text-left">
+                            <thead className="bg-surface-container-low text-[12px] font-bold">
+                                <tr><th className="p-lg border-b">时间戳</th><th className="p-lg border-b">用户</th><th className="p-lg border-b">操作</th><th className="p-lg border-b">资源</th></tr>
+                            </thead>
+                            <tbody className="text-[13px] font-mono divide-y divide-outline-variant">
+                                <tr>
+                                    <td className="p-lg">2023-11-24 13:45:02</td>
+                                    <td className="p-lg">james.doe@glacier.ai</td>
+                                    <td className="p-lg text-blue-600 font-bold">UPDATE_CONFIG</td>
+                                    <td className="p-lg">sys.workflow.concurrency</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </section>
+                </main>
+            </div>
+        );
+
+        const Audit = () => (
+            <div className="ml-[280px] w-screen h-screen flex flex-col">
+                <Header title="统一审核中心" />
+                <main className="p-gutter overflow-y-auto">
+                    <div className="grid grid-cols-12 gap-lg">
+                        <aside className="col-span-3 space-y-lg">
+                            <div className="glass-panel p-md border border-outline-variant">
+                                <h4 className="text-[12px] font-bold opacity-60 mb-md uppercase">状态筛选</h4>
+                                <div className="space-y-1">
+                                    <button className="w-full flex justify-between p-sm bg-surface-container-low border-r-2 border-primary text-primary font-bold text-[14px]">
+                                        <span>待审核</span><span className="bg-primary text-white text-[10px] px-2 rounded-full">12</span>
+                                    </button>
+                                    <button className="w-full flex justify-between p-sm text-[14px] hover:bg-surface-container">
+                                        <span>已通过</span><span className="opacity-40">128</span>
+                                    </button>
+                                </div>
+                            </div>
+                        </aside>
+                        <div className="col-span-9 space-y-lg">
+                            <div className="bg-white border border-outline-variant overflow-hidden">
+                                <div className="p-md border-b border-outline-variant flex justify-between bg-surface-container-lowest">
+                                    <div className="flex gap-md">
+                                        <div className="w-10 h-10 bg-primary-fixed text-primary flex items-center justify-center rounded"><span className="material-symbols-outlined">schema</span></div>
+                                        <div>
+                                            <h4 className="font-bold text-primary">策略引擎核心参数变更 #AQ-902</h4>
+                                            <p className="text-[11px] opacity-60">提交人: 李德华 • 2小时前</p>
+                                        </div>
+                                    </div>
+                                    <span className="px-2 py-1 bg-secondary-container text-on-secondary-container text-[10px] font-bold rounded h-fit">中级风险</span>
+                                </div>
+                                <div className="p-md bg-surface-container-low font-mono text-[12px] space-y-1">
+                                    <div className="bg-white p-4 border border-outline-variant">
+                                        <div className="diff-removed">- "volatility_threshold": 0.15</div>
+                                        <div className="diff-added">+ "volatility_threshold": 0.12</div>
+                                    </div>
+                                </div>
+                                <div className="p-md flex gap-md justify-end">
+                                    <button className="px-lg py-2 border border-red-500 text-red-500 font-bold hover:bg-red-50 transition-all">拒绝</button>
+                                    <button className="px-lg py-2 bg-primary text-white font-bold hover:opacity-90 transition-all">通过审核</button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </main>
+            </div>
+        );
+
+        // --- App Wrapper ---
+
+        const App = () => {
+            return (
+                <MemoryRouter initialEntries={["/"]}>
+                    <Routes>
+                        <Route path="/" element={<LoginPage />} />
+                        <Route path="/*" element={
+                            <div className="flex">
+                                <SideNav />
+                                <Routes>
+                                    <Route path="/studio" element={<AIStudio />} />
+                                    <Route path="/specifications" element={<Specifications />} />
+                                    <Route path="/workflows" element={<Workflows />} />
+                                    <Route path="/templates" element={<Templates />} />
+                                    <Route path="/publish" element={<PublishManagement />} />
+                                    <Route path="/permissions" element={<Permissions />} />
+                                    <Route path="/logs" element={<Logs />} />
+                                    <Route path="/audit" element={<Audit />} />
+                                </Routes>
+                            </div>
+                        } />
+                    </Routes>
+                </MemoryRouter>
+            );
+        };
+
+        const root = createRoot(document.getElementById('root'));
+        root.render(<App />);
+    </script>
+</body>
+</html>

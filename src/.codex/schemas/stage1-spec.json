@@ -1,0 +1,56 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "Structured Requirement",
+  "description": "Stage 1 output: structured analysis of a user requirement",
+  "type": "object",
+  "required": ["business_type", "required_components", "required_templates", "required_apis", "ui_elements", "confidence", "analysis"],
+  "additionalProperties": false,
+  "properties": {
+    "business_type": { "type": "string" },
+    "required_components": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["name", "purpose", "existing_candidates", "reuse_possible", "reason"],
+        "additionalProperties": false,
+        "properties": {
+          "name": { "type": "string" },
+          "purpose": { "type": "string" },
+          "existing_candidates": { "type": "array", "items": { "type": "string" } },
+          "reuse_possible": { "type": "boolean" },
+          "reason": { "type": "string" }
+        }
+      }
+    },
+    "required_templates": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["name", "purpose", "existing_candidates", "suggested_layout"],
+        "additionalProperties": false,
+        "properties": {
+          "name": { "type": "string" },
+          "purpose": { "type": "string" },
+          "existing_candidates": { "type": "array", "items": { "type": "string" } },
+          "suggested_layout": { "type": "string" }
+        }
+      }
+    },
+    "required_apis": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["endpoint", "method", "purpose"],
+        "additionalProperties": false,
+        "properties": {
+          "endpoint": { "type": "string" },
+          "method": { "type": "string" },
+          "purpose": { "type": "string" }
+        }
+      }
+    },
+    "ui_elements": { "type": "array", "items": { "type": "string" } },
+    "confidence": { "type": "number" },
+    "analysis": { "type": "string" }
+  }
+}

@@ -69,6 +69,7 @@ class TaskState:
     stage: Stage = Stage.INIT
     stage_history: list[dict] = field(default_factory=list)
     requirement_raw: str = ""
+    business_type: str = "EFICC"
     structured_requirement: Optional[dict] = None
     candidate_assets: Optional[dict] = None
     match_result: Optional[dict] = None
@@ -115,9 +116,9 @@ class AgentStateManager:
         self._tasks: dict[str, TaskState] = {}
         self._semaphore = asyncio.Semaphore(max_concurrent)
 
-    def create_task(self, requirement: str) -> TaskState:
+    def create_task(self, requirement: str, business_type: str = "EFICC") -> TaskState:
         task_id = f"task-{uuid.uuid4().hex[:8]}"
-        state = TaskState(task_id=task_id, requirement_raw=requirement)
+        state = TaskState(task_id=task_id, requirement_raw=requirement, business_type=business_type)
         self._tasks[task_id] = state
         return state
 

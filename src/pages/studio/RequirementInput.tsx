@@ -3,8 +3,16 @@ import { api } from "../../services/api";
 import { useAgentStore } from "../../stores/agentStore";
 import { getWS } from "./AIStudio";
 
+const BUSINESS_TYPES = [
+  { value: "", label: "自动识别" },
+  { value: "EFICC", label: "EFICC" },
+  { value: "道合", label: "道合" },
+  { value: "通用", label: "通用" },
+];
+
 const RequirementInput: React.FC = () => {
   const [requirement, setRequirement] = useState("");
+  const [businessType, setBusinessType] = useState("");
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -17,10 +25,9 @@ const RequirementInput: React.FC = () => {
     setError(null);
 
     try {
-      const { task_id } = await api.createTask(requirement.trim());
+      const { task_id } = await api.createTask(requirement.trim(), businessType);
       setTaskId(task_id);
 
-      // Establish WebSocket
       const ws = getWS();
       if (ws) {
         ws.connect(task_id);
@@ -45,6 +52,18 @@ const RequirementInput: React.FC = () => {
         </div>
 
         <div className="bg-white border border-outline-variant rounded-lg p-4">
+          <div className="flex items-center gap-2 mb-3">
+            <span className="text-[10px] font-bold text-on-surface-variant shrink-0">业务类型</span>
+            <select
+              className="text-xs border border-outline-variant rounded px-2 py-1 bg-white text-on-surface"
+              value={businessType}
+              onChange={(e) => setBusinessType(e.target.value)}
+            >
+              {BUSINESS_TYPES.map((bt) => (
+                <option key={bt.value} value={bt.value}>{bt.label}</option>
+              ))}
+            </select>
+          </div>
           <textarea
             className="w-full h-32 p-3 text-sm resize-none focus:outline-none border border-outline-variant rounded"
             placeholder="例如：创建一个支持K线和报价的股票详情页模板..."

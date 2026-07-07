@@ -32,7 +32,7 @@ class OpenCodeCLITests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(cli._codex_bin, r"C:\Program Files\nodejs\codex.cmd")
         self.assertTrue(cli._started)
 
-    async def test_send_prompt_writes_full_prompt_to_stdin(self) -> None:
+    async def test_send_prompt_passes_prompt_as_arg_and_closes_stdin(self) -> None:
         cli = OpenCodeCLI(Path("src"), Path("system.md"), Path("rules"))
         cli._codex_bin = "codex"
         cli._started = True
@@ -49,11 +49,9 @@ class OpenCodeCLITests(unittest.IsolatedAsyncioTestCase):
         kwargs = create_subprocess_exec.call_args.kwargs
 
         self.assertEqual(args[:2], ("codex", "exec"))
-        self.assertNotIn("create a market quotes template", args)
-        self.assertIs(kwargs["stdin"], asyncio.subprocess.PIPE)
-        fake_process.communicate.assert_awaited_once_with(
-            input="create a market quotes template".encode("utf-8")
-        )
+        self.assertEqual(args[-1], "create a market quotes template")
+        self.assertIs(kwargs["stdin"], asyncio.subprocess.DEVNULL)
+        fake_process.communicate.assert_awaited_once_with()
 
 
 if __name__ == "__main__":

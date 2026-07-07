@@ -25,10 +25,10 @@ class HttpClient {
     return res.json();
   }
 
-  async createTask(requirement: string): Promise<CreateTaskResponse> {
+  async createTask(requirement: string, businessType?: string): Promise<CreateTaskResponse> {
     return this.request<CreateTaskResponse>("/api/tasks", {
       method: "POST",
-      body: JSON.stringify({ requirement }),
+      body: JSON.stringify({ requirement, business_type: businessType || "" }),
     });
   }
 

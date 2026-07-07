@@ -59,6 +59,8 @@ class OpenCodeCLI:
             cmd.extend(["--output-schema", str(output_schema)])
 
         full_prompt = self._build_full_prompt(prompt)
+        # Use "-" to read prompt from stdin, avoiding Windows cmd-line length limits
+        cmd.append("-")
 
         creationflags = subprocess.CREATE_NEW_PROCESS_GROUP if os.name == "nt" else 0
         env = os.environ.copy()

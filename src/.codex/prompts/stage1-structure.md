@@ -2,11 +2,13 @@
 
 ## Context
 
-You are in the project worktree. You have access to:
-- `context/components.md` — all existing components
-- `context/templates.md` — all existing templates
-- `context/apis.md` — available API endpoints
-- `context/conventions.md` — coding conventions
+You are in the project worktree. The following context files are loaded automatically:
+- `.codex/context/components.md` — all existing components
+- `.codex/context/templates.md` — all existing templates
+- `.codex/context/apis.md` — available API endpoints
+- `.codex/context/conventions.md` — coding conventions
+
+**IMPORTANT: Do NOT use shell commands or tools to read files. All context is already provided below. Just analyze and output the JSON directly.**
 
 ## Task
 
@@ -15,10 +17,6 @@ Analyze the following user requirement and produce a structured JSON output. Sca
 ## User Requirement
 
 {{user_requirement}}
-
-## Business Type
-
-{{business_type}}
 
 ## Instructions
 

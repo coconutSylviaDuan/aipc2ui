@@ -135,16 +135,56 @@ async def run_stage_0(state: TaskState) -> None:
     state.transition("start_spec")
 
 
+def _build_context_block() -> str:
+    """Load context files and embed them directly into the prompt."""
+    ctx_dir = CODEX_DIR / "context"
+    blocks = []
+    for name in ["components.md", "templates.md", "apis.md", "conventions.md"]:
+        path = ctx_dir / name
+        if path.exists():
+            content = path.read_text(encoding="utf-8")
+            blocks.append(f"### {name}\n\n{content}")
+    return "\n\n".join(blocks)
+
+
 async def run_stage_1(state: TaskState, opencode: OpenCodeCLI) -> None:
     """Requirement structuring."""
     await push_log(state, "正在分析需求...")
     await push_stage(state, Stage.GENERATING_SPEC)
+    await push_log(state, f"原始需求: {state.requirement_raw}")
+
+    context_block = _build_context_block()
+
+    # Build business_type instruction
+    if state.business_type:
+        bt_instruction = (
+            f"## Business Type\n\n"
+            f"The user has selected: **{state.business_type}**. "
+            f"Use this as the business_type in your output.\n\n"
+        )
+    else:
+        bt_instruction = (
+            f"## Business Type\n\n"
+            f"Determine the business_type from the requirement: "
+            f"EFICC (trading platforms), 道合 (trading interface system), or 通用 (general-purpose). "
+            f"If unclear, default to 通用.\n\n"
+        )
 
     template = await load_prompt_template("stage1-structure.md")
-    prompt = fill_template(
+    prompt_body = fill_template(
         template,
         user_requirement=state.requirement_raw,
-        business_type="EFICC",
+    )
+    prompt = (
+        "DO NOT use shell commands or tools. All context is provided below.\n\n"
+        "## Project Context (already loaded — do NOT try to read files)\n\n"
+        f"{context_block}\n\n"
+        "---\n\n"
+        f"{bt_instruction}"
+        "IMPORTANT: The exact user requirement to analyze is below.\n\n"
+        f"USER_REQUIREMENT_START\n{state.requirement_raw}\nUSER_REQUIREMENT_END\n\n"
+        "Analyze that requirement, then follow the stage instructions below.\n\n"
+        f"{prompt_body}"
     )
 
     # Add current correction context if any
@@ -154,7 +194,7 @@ async def run_stage_1(state: TaskState, opencode: OpenCodeCLI) -> None:
         )
         prompt += f"\n\n## Previous Corrections Applied\n{correction_text}"
 
-    output, err = await opencode.send_prompt(prompt, output_schema=SCHEMA_STAGE1)
+    output, err = await opencode.send_prompt(prompt, timeout=300)
     if err:
         await push_log(state, f"codex stderr: {err}", "warn")
 
@@ -162,6 +202,7 @@ async def run_stage_1(state: TaskState, opencode: OpenCodeCLI) -> None:
 
     data = extract_json(output)
     if not data:
+        await push_log(state, f"Codex raw output (first 500 chars): {output[:500]}")
         await push_error(state, "OpenCode 输出解析失败")
         raise ValueError("Failed to parse OpenCode output")
 
@@ -224,7 +265,13 @@ async def run_stage_3(state: TaskState, opencode: OpenCodeCLI) -> None:
         candidate_assets=json.dumps(state.candidate_assets, ensure_ascii=False, indent=2),
     )
 
-    output, err = await opencode.send_prompt(prompt, output_schema=SCHEMA_STAGE3)
+    if state.corrections:
+        correction_text = "\n".join(
+            f"- Correction {c['index']}: {c['opinion']}" for c in state.corrections
+        )
+        prompt += f"\n\n## Previous Corrections Applied\n{correction_text}\nPlease incorporate these corrections."
+
+    output, err = await opencode.send_prompt(prompt, timeout=300)
     data = extract_json(output)
     if not data:
         raise ValueError("Failed to parse match output")
@@ -252,7 +299,13 @@ async def run_stage_4(state: TaskState, opencode: OpenCodeCLI) -> None:
         constraints=constraints,
     )
 
-    output, err = await opencode.send_prompt(prompt, output_schema=SCHEMA_STAGE4)
+    if state.corrections:
+        correction_text = "\n".join(
+            f"- Correction {c['index']}: {c['opinion']}" for c in state.corrections
+        )
+        prompt += f"\n\n## Previous Corrections Applied\n{correction_text}\nPlease incorporate these corrections."
+
+    output, err = await opencode.send_prompt(prompt, timeout=300)
     data = extract_json(output)
     if not data:
         raise ValueError("Failed to parse plan output")
@@ -277,7 +330,7 @@ Each task must include: task ID, description, dependencies, acceptance criteria,
 
 Generate tasks.md content:"""
 
-    output, err = await opencode.send_prompt(prompt)
+    output, err = await opencode.send_prompt(prompt, timeout=300)
     state.tasks_markdown = output
     state.transition("done")
     await push_log(state, "任务清单生成完成")
@@ -312,7 +365,8 @@ async def create_task(body: dict):
     if not requirement or not requirement.strip():
         raise HTTPException(status_code=400, detail="Requirement is required")
 
-    state = agent_state.create_task(requirement.strip())
+    business_type = body.get("business_type", "")
+    state = agent_state.create_task(requirement.strip(), business_type)
 
     # Start async pipeline
     asyncio.create_task(run_pipeline(state))
@@ -436,6 +490,34 @@ async def _handle_correction(state: TaskState, correction: str, ws: WebSocket) -
 
 # ─── Pipeline Runner ──────────────────────────────────────────
 
+async def _run_stage_with_review(
+    state: TaskState,
+    opencode: OpenCodeCLI,
+    handler,
+    review_stage: Stage,
+    retry_stage: Stage,
+) -> None:
+    """Run a stage handler, wait for review, and retry on correction."""
+    while True:
+        await push_log(state, "等待可用资源...")
+        await agent_state.acquire()
+        try:
+            await handler(state, opencode)
+        finally:
+            agent_state.release()
+
+        # Wait for user decision (confirm / reject / correct)
+        while state.stage == review_stage:
+            await asyncio.sleep(0.5)
+
+        # User confirmed or rejected → exit loop
+        if state.stage != retry_stage:
+            return
+
+        # User submitted a correction → loop back and re-run
+        await push_log(state, f"收到修正意见，重新执行 {retry_stage.value}...")
+
+
 async def run_pipeline(state: TaskState) -> None:
     """Main pipeline orchestrator for Phase 1."""
     opencode: Optional[OpenCodeCLI] = None
@@ -448,50 +530,34 @@ async def run_pipeline(state: TaskState) -> None:
         opencode = OpenCodeCLI(SRC_DIR, SYSTEM_PROMPT, RULES_DIR)
         await opencode.start()
 
-        # Stage 1: Requirement structuring (codex — hold semaphore)
-        await push_log(state, "等待可用资源...")
-        await agent_state.acquire()
-        try:
-            await run_stage_1(state, opencode)
-        finally:
-            agent_state.release()
-
-        # Wait for user confirmation (semaphore released — other tasks can run)
-        while state.stage == Stage.AWAITING_SPEC_REVIEW:
-            await asyncio.sleep(0.5)
+        # Stage 1: Requirement structuring (with correction loop)
+        await _run_stage_with_review(
+            state, opencode, run_stage_1,
+            Stage.AWAITING_SPEC_REVIEW, Stage.GENERATING_SPEC,
+        )
 
         if state.stage == Stage.CANCELLED:
             return
 
-        # Stage 2: Asset retrieval (no codex, no semaphore)
+        # Stage 2: Asset retrieval (no codex)
         await run_stage_2(state)
 
-        # Stage 3: Asset matching (codex — hold semaphore)
-        await push_log(state, "等待可用资源...")
-        await agent_state.acquire()
-        try:
-            await run_stage_3(state, opencode)
-        finally:
-            agent_state.release()
-
-        while state.stage == Stage.AWAITING_MATCH_REVIEW:
-            await asyncio.sleep(0.5)
+        # Stage 3: Asset matching (with correction loop)
+        await _run_stage_with_review(
+            state, opencode, run_stage_3,
+            Stage.AWAITING_MATCH_REVIEW, Stage.MATCHING_ASSETS,
+        )
 
         if state.stage == Stage.RETRIEVING_ASSETS:
             return
 
-        # Stage 4: Plan generation (codex — hold semaphore)
-        await push_log(state, "等待可用资源...")
-        await agent_state.acquire()
-        try:
-            await run_stage_4(state, opencode)
-        finally:
-            agent_state.release()
+        # Stage 4: Plan generation (with correction loop)
+        await _run_stage_with_review(
+            state, opencode, run_stage_4,
+            Stage.AWAITING_PLAN_REVIEW, Stage.GENERATING_PLAN,
+        )
 
-        while state.stage == Stage.AWAITING_PLAN_REVIEW:
-            await asyncio.sleep(0.5)
-
-        # Stage 5: Task generation (codex — hold semaphore)
+        # Stage 5: Task generation
         await push_log(state, "等待可用资源...")
         await agent_state.acquire()
         try:

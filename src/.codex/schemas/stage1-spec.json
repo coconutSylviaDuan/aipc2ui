@@ -3,7 +3,7 @@
   "title": "Structured Requirement",
   "description": "Stage 1 output: structured analysis of a user requirement",
   "type": "object",
-  "required": ["business_type", "required_components", "required_templates", "required_apis", "ui_elements", "confidence", "analysis"],
+  "required": ["business_type", "required_components", "required_templates", "required_api_capabilities", "ui_elements", "confidence", "analysis"],
   "additionalProperties": false,
   "properties": {
     "business_type": { "type": "string" },
@@ -17,6 +17,7 @@
           "name": { "type": "string" },
           "purpose": { "type": "string" },
           "existing_candidates": { "type": "array", "items": { "type": "string" } },
+          "candidate_asset_ids": { "type": "array", "items": { "type": "string" } },
           "reuse_possible": { "type": "boolean" },
           "reason": { "type": "string" }
         }
@@ -32,11 +33,13 @@
           "name": { "type": "string" },
           "purpose": { "type": "string" },
           "existing_candidates": { "type": "array", "items": { "type": "string" } },
+          "candidate_asset_ids": { "type": "array", "items": { "type": "string" } },
           "suggested_layout": { "type": "string" }
         }
       }
     },
     "required_apis": {
+      "description": "Deprecated compatibility field. Prefer required_api_capabilities in Stage 1.",
       "type": "array",
       "items": {
         "type": "object",
@@ -45,8 +48,29 @@
         "properties": {
           "endpoint": { "type": "string" },
           "method": { "type": "string" },
-          "purpose": { "type": "string" }
+          "purpose": { "type": "string" },
+          "candidate_api_ids": { "type": "array", "items": { "type": "string" } }
         }
+      }
+    },
+    "candidate_asset_ids": { "type": "array", "items": { "type": "string" } },
+    "required_api_capabilities": {
+      "type": "array",
+      "items": {
+        "oneOf": [
+          { "type": "string" },
+          {
+            "type": "object",
+            "required": ["capability", "purpose"],
+            "additionalProperties": false,
+            "properties": {
+              "capability": { "type": "string" },
+              "purpose": { "type": "string" },
+              "required_by": { "type": "array", "items": { "type": "string" } },
+              "data_needed": { "type": "array", "items": { "type": "string" } }
+            }
+          }
+        ]
       }
     },
     "ui_elements": { "type": "array", "items": { "type": "string" } },

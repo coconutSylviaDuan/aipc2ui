@@ -15,6 +15,7 @@
         "properties": {
           "requirement_name": { "type": "string" },
           "candidate_name": { "type": "string" },
+          "candidate_asset_id": { "type": "string" },
           "scores": {
             "type": "object",
             "required": ["function", "interface", "ui", "extend", "risk"],
@@ -42,6 +43,7 @@
         "properties": {
           "requirement_name": { "type": "string" },
           "candidate_name": { "type": "string" },
+          "candidate_asset_id": { "type": "string" },
           "scores": {
             "type": "object",
             "required": ["function", "interface", "ui", "extend", "risk"],
@@ -67,6 +69,8 @@
         "required": ["endpoint", "method", "status", "mock_required"],
         "additionalProperties": false,
         "properties": {
+          "capability": { "type": "string" },
+          "api_id": { "type": "string" },
           "endpoint": { "type": "string" },
           "method": { "type": "string" },
           "status": { "type": "string" },

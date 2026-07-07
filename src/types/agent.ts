@@ -29,6 +29,7 @@ export interface RequiredComponent {
   name: string;
   purpose: string;
   existing_candidates: string[];
+  candidate_asset_ids?: string[];
   reuse_possible: boolean;
   reason: string;
 }
@@ -37,20 +38,31 @@ export interface RequiredTemplate {
   name: string;
   purpose: string;
   existing_candidates: string[];
+  candidate_asset_ids?: string[];
   suggested_layout: string;
 }
 
 export interface RequiredApi {
   endpoint: string;
-  method: "GET" | "POST" | "PUT" | "DELETE";
+  method: "GET" | "POST" | "PUT" | "DELETE" | "UNKNOWN";
   purpose: string;
+  candidate_api_ids?: string[];
+}
+
+export interface RequiredApiCapability {
+  capability: string;
+  purpose: string;
+  required_by?: string[];
+  data_needed?: string[];
 }
 
 export interface StructuredRequirement {
-  business_type: "EFICC" | "道合" | "通用";
+  business_type: "EFICC" | "Daohe" | "General" | "道合" | "通用" | string;
   required_components: RequiredComponent[];
   required_templates: RequiredTemplate[];
-  required_apis: RequiredApi[];
+  required_apis?: RequiredApi[];
+  candidate_asset_ids?: string[];
+  required_api_capabilities: Array<string | RequiredApiCapability>;
   ui_elements: string[];
   confidence: number;
   analysis: string;
@@ -65,9 +77,14 @@ export interface CandidateAsset {
 }
 
 export interface CandidateAssets {
-  components: CandidateAsset[];
-  templates: CandidateAsset[];
-  apis: { endpoint: string; method: string }[];
+  components?: CandidateAsset[];
+  templates?: CandidateAsset[];
+  apis?: { endpoint: string; method: string }[];
+  source?: string;
+  business_type?: string;
+  selected_asset_ids?: string[];
+  asset_details?: Record<string, unknown>;
+  business_apis?: Record<string, unknown>;
 }
 
 // ─── Stage 3: Match Result ───────────────────────────────────
@@ -83,6 +100,7 @@ export interface DimensionScores {
 export interface MatchedComponent {
   requirement_name: string;
   candidate_name: string;
+  candidate_asset_id?: string;
   scores: DimensionScores;
   total: number;
   decision: "use" | "extend" | "create" | "skip";
@@ -92,6 +110,7 @@ export interface MatchedComponent {
 export interface MatchedTemplate {
   requirement_name: string;
   candidate_name: string;
+  candidate_asset_id?: string;
   scores: DimensionScores;
   total: number;
   decision: "use" | "extend" | "create" | "skip";
@@ -99,6 +118,8 @@ export interface MatchedTemplate {
 }
 
 export interface MatchedApi {
+  capability?: string;
+  api_id?: string;
   endpoint: string;
   method: "GET" | "POST" | "PUT" | "DELETE";
   status: "available" | "missing";
@@ -215,6 +236,7 @@ export interface TaskStateSnapshot {
   stage: Stage;
   stage_history: { from: string; to: string; action: string; timestamp: number }[];
   structured_requirement: StructuredRequirement | null;
+  candidate_assets: CandidateAssets | null;
   match_result: MatchResult | null;
   plan: Plan | null;
   tasks_markdown: string;

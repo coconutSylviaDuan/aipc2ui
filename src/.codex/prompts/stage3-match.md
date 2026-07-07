@@ -3,28 +3,32 @@
 ## Context
 
 You have:
-- The confirmed structured requirement from Stage 1
-- The candidate assets retrieved from the Registry (or local mock)
+- The confirmed structured requirement from Stage 1.
+- Registry detail payload from Stage 2, including selected component/template details and all business APIs for the detected business type.
 
-## Task
+Do not read repository files. Do not generate or modify page code. This stage is asset matching analysis only.
 
-For each required component, template, and API in the structured requirement, evaluate all candidates and score them across 5 dimensions. Produce a matching result JSON.
-
-## Structured Requirement (from Stage 1)
+## Structured Requirement
 
 {{structured_requirement}}
 
-## Candidate Assets (from Stage 2)
+## Registry Detail Payload
 
 {{candidate_assets}}
 
+## Task
+
+Evaluate whether the pulled assets satisfy the structured requirement. Decide whether each component/template/API capability should be used, extended, created, or skipped. Produce a matching result JSON.
+
 ## Instructions
 
-1. For each item in the structured requirement, find the best matching candidate
-2. Score each candidate across all 5 dimensions (0-100)
-3. Identify gaps where no suitable candidate exists
-4. Produce a recommendation summary
-5. Follow the scoring guide at `rules/scoring-guide.md`
+1. Match required components against `asset_details.components`.
+2. Match required templates against `asset_details.templates`.
+3. Match Stage 1 `required_api_capabilities` semantically against `business_apis.apis` and component `api_dependencies`.
+4. Output concrete API assets only in this stage: `api_id`, `endpoint`, `method`, and availability status.
+5. Score each component/template across function, interface, UI, extendability, and risk.
+6. Identify gaps only when Registry detail payload cannot cover the requirement.
+7. The recommendation must describe the intended implementation path, but must not contain generated page code.
 
 ## Output Schema
 
@@ -32,8 +36,9 @@ For each required component, template, and API in the structured requirement, ev
 {
   "matched_components": [
     {
-      "requirement_name": "string — from structured_requirement",
-      "candidate_name": "string — name of the candidate asset",
+      "requirement_name": "string",
+      "candidate_name": "string",
+      "candidate_asset_id": "string",
       "scores": {
         "function": 85,
         "interface": 75,
@@ -43,13 +48,14 @@ For each required component, template, and API in the structured requirement, ev
       },
       "total": 79,
       "decision": "use | extend | create | skip",
-      "modifications_needed": ["string — specific changes required"]
+      "modifications_needed": ["string"]
     }
   ],
   "matched_templates": [
     {
       "requirement_name": "string",
       "candidate_name": "string",
+      "candidate_asset_id": "string",
       "scores": {
         "function": 0,
         "interface": 0,
@@ -64,6 +70,8 @@ For each required component, template, and API in the structured requirement, ev
   ],
   "matched_apis": [
     {
+      "capability": "string",
+      "api_id": "string",
       "endpoint": "string",
       "method": "GET | POST | PUT | DELETE",
       "status": "available | missing",
@@ -73,19 +81,19 @@ For each required component, template, and API in the structured requirement, ev
   "gaps": [
     {
       "type": "component | template | api",
-      "requirement_name": "string — what's needed",
-      "description": "string — what's missing",
+      "requirement_name": "string",
+      "description": "string",
       "severity": "high | medium | low",
-      "suggestion": "string — recommended approach to fill the gap"
+      "suggestion": "string"
     }
   ],
-  "recommendation": "string — executive summary of the matching analysis"
+  "recommendation": "string"
 }
 <<<JSON_END>>>
 
 ## Important
 
-- Total score is the rounded average of all 5 dimension scores
-- `decision` follows the matrix: 80+ = "use", 60-79 = "extend", 40-59 = "create", <40 = "skip"
-- Gaps with `severity: "high"` mean no candidate exists at all — user attention required
-- If a candidate_best match has scores all at 0, it means no evaluation was possible
+- Total score is the rounded average of all 5 dimension scores.
+- `decision` follows the matrix: 80+ = `use`, 60-79 = `extend`, 40-59 = `create`, below 40 = `skip`.
+- If an asset is already suitable and only needs composition/wiring, use `decision: "use"`.
+- If Stage 1 requires `available cash query`, match it to an available business API such as `api-available-cash` when present.

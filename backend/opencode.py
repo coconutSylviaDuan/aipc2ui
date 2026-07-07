@@ -6,6 +6,7 @@ import os
 import re
 import shutil
 import subprocess
+import tempfile
 from pathlib import Path
 from typing import Optional
 
@@ -41,7 +42,7 @@ class OpenCodeCLI:
     ) -> tuple[str, Optional[str]]:
         """
         Execute codex exec as a one-shot process.
-        Returns (stdout_text, stderr_text_or_None).
+        Returns (final_message_text, stderr_text_or_None).
         Raises TimeoutError on timeout.
         """
         if not self._started or not self._codex_bin:
@@ -59,7 +60,9 @@ class OpenCodeCLI:
             cmd.extend(["--output-schema", str(output_schema)])
 
         full_prompt = self._build_full_prompt(prompt)
-        # Use "-" to read prompt from stdin, avoiding Windows cmd-line length limits
+        output_file = Path(tempfile.gettempdir()) / f"codex-last-message-{os.getpid()}-{id(self)}.txt"
+        cmd.extend(["--output-last-message", str(output_file)])
+        # Use stdin for the prompt to avoid Windows command-line length limits.
         cmd.append("-")
 
         creationflags = subprocess.CREATE_NEW_PROCESS_GROUP if os.name == "nt" else 0
@@ -84,7 +87,15 @@ class OpenCodeCLI:
             await self._kill_process_tree(process)
             raise TimeoutError(f"codex exec timed out after {timeout}s")
 
-        output = stdout.decode(errors="replace") if stdout else ""
+        output = ""
+        if output_file.exists():
+            output = output_file.read_text(encoding="utf-8", errors="replace")
+            try:
+                output_file.unlink()
+            except OSError:
+                pass
+        if not output and stdout:
+            output = stdout.decode(errors="replace")
         error = stderr.decode(errors="replace") if stderr else None
 
         return output, error

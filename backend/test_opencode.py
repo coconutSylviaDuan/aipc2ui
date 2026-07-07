@@ -12,8 +12,12 @@ from opencode import OpenCodeCLI
 
 
 class _FakeProcess:
-    def __init__(self) -> None:
-        self.communicate = AsyncMock(return_value=(b'{"ok": true}', b""))
+    def __init__(self, output_path: Path) -> None:
+        async def communicate(input: bytes | None = None):
+            output_path.write_text('{"ok": true}', encoding="utf-8")
+            return (b"", b"")
+
+        self.communicate = AsyncMock(side_effect=communicate)
 
 
 class OpenCodeCLITests(unittest.IsolatedAsyncioTestCase):
@@ -32,26 +36,32 @@ class OpenCodeCLITests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(cli._codex_bin, r"C:\Program Files\nodejs\codex.cmd")
         self.assertTrue(cli._started)
 
-    async def test_send_prompt_passes_prompt_as_arg_and_closes_stdin(self) -> None:
+    async def test_send_prompt_uses_stdin_and_reads_last_message_file(self) -> None:
         cli = OpenCodeCLI(Path("src"), Path("system.md"), Path("rules"))
         cli._codex_bin = "codex"
         cli._started = True
 
-        fake_process = _FakeProcess()
+        fake_process: _FakeProcess | None = None
 
-        with patch(
-            "asyncio.create_subprocess_exec",
-            new=AsyncMock(return_value=fake_process),
-        ) as create_subprocess_exec:
-            await cli.send_prompt("create a market quotes template", timeout=1)
+        async def fake_create_subprocess_exec(*args, **kwargs):
+            nonlocal fake_process
+            output_path = Path(args[args.index("--output-last-message") + 1])
+            fake_process = _FakeProcess(output_path)
+            return fake_process
+
+        with patch("asyncio.create_subprocess_exec", side_effect=fake_create_subprocess_exec) as create_subprocess_exec:
+            output, _ = await cli.send_prompt("create a market quotes template", timeout=1)
 
         args = create_subprocess_exec.call_args.args
         kwargs = create_subprocess_exec.call_args.kwargs
 
         self.assertEqual(args[:2], ("codex", "exec"))
-        self.assertEqual(args[-1], "create a market quotes template")
-        self.assertIs(kwargs["stdin"], asyncio.subprocess.DEVNULL)
-        fake_process.communicate.assert_awaited_once_with()
+        self.assertEqual(args[-1], "-")
+        self.assertIn("--output-last-message", args)
+        self.assertIs(kwargs["stdin"], asyncio.subprocess.PIPE)
+        self.assertEqual(output, '{"ok": true}')
+        assert fake_process is not None
+        fake_process.communicate.assert_awaited_once_with(input=b"create a market quotes template")
 
 
 if __name__ == "__main__":

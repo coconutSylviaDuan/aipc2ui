@@ -16,6 +16,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from state_machine import Stage, TaskState, agent_state
 from opencode import OpenCodeCLI, extract_json, JSON_START, JSON_END
 from worktree import worktree_mgr
+from registry_client import registry_client
 
 # ─── Paths ────────────────────────────────────────────────────
 
@@ -112,6 +113,35 @@ def fill_template(template: str, **kwargs) -> str:
     return result
 
 
+def _unique_strings(values: list[object]) -> list[str]:
+    seen: set[str] = set()
+    result: list[str] = []
+    for value in values:
+        if not isinstance(value, str) or not value:
+            continue
+        if value in seen:
+            continue
+        seen.add(value)
+        result.append(value)
+    return result
+
+
+def _collect_candidate_asset_ids(structured_requirement: dict) -> list[str]:
+    """Collect Registry asset ids selected during Stage 1."""
+    values: list[object] = []
+    values.extend(structured_requirement.get("candidate_asset_ids", []))
+    values.extend(structured_requirement.get("detail_asset_ids", []))
+
+    for key in ("required_components", "required_templates"):
+        for item in structured_requirement.get(key, []):
+            if not isinstance(item, dict):
+                continue
+            values.extend(item.get("candidate_asset_ids", []))
+            values.extend(item.get("existing_candidates", []))
+
+    return _unique_strings(values)
+
+
 async def run_stage_0(state: TaskState) -> None:
     """Task initialization."""
     await push_log(state, "任务已受理，正在初始化工作区...")
@@ -147,7 +177,7 @@ def _build_context_block() -> str:
     return "\n\n".join(blocks)
 
 
-async def run_stage_1(state: TaskState, opencode: OpenCodeCLI) -> None:
+async def _legacy_run_stage_1(state: TaskState, opencode: OpenCodeCLI) -> None:
     """Requirement structuring."""
     await push_log(state, "正在分析需求...")
     await push_stage(state, Stage.GENERATING_SPEC)
@@ -213,7 +243,7 @@ async def run_stage_1(state: TaskState, opencode: OpenCodeCLI) -> None:
     await push_stage(state)
 
 
-async def run_stage_2(state: TaskState) -> None:
+async def _legacy_run_stage_2(state: TaskState) -> None:
     """Asset retrieval (mock mode)."""
     await push_log(state, "正在拉取资产...")
     await push_stage(state, Stage.RETRIEVING_ASSETS)
@@ -386,6 +416,7 @@ async def get_task_state(task_id: str):
         "stage": state.stage.value,
         "stage_history": state.stage_history,
         "structured_requirement": state.structured_requirement,
+        "candidate_assets": state.candidate_assets,
         "match_result": state.match_result,
         "plan": state.plan,
         "tasks_markdown": state.tasks_markdown,
@@ -489,6 +520,98 @@ async def _handle_correction(state: TaskState, correction: str, ws: WebSocket) -
 
 
 # ─── Pipeline Runner ──────────────────────────────────────────
+
+async def run_stage_1(state: TaskState, opencode: OpenCodeCLI) -> None:
+    """Requirement structuring based on the Registry asset index."""
+    await push_log(state, "Fetching common asset index...")
+    await push_stage(state, Stage.GENERATING_SPEC)
+    await push_log(state, f"Raw requirement: {state.requirement_raw}")
+
+    asset_summary = await registry_client.get_common_asset_list()
+    component_count = len(asset_summary.get("components", []))
+    template_count = len(asset_summary.get("templates", []))
+    await push_log(state, f"Asset index loaded: {component_count} components, {template_count} templates")
+
+    template = await load_prompt_template("stage1-structure.md")
+    prompt_body = fill_template(
+        template,
+        user_requirement=state.requirement_raw,
+        business_type_hint=state.business_type or "auto",
+        asset_summary=json.dumps(asset_summary, ensure_ascii=False, indent=2),
+    )
+    prompt = (
+        "DO NOT use shell commands or tools. Do not read repository files.\n"
+        "Use only the user requirement and Registry asset index provided in this prompt.\n"
+        "This stage must produce requirement structure and candidate asset ids only; "
+        "do not generate or modify template page code.\n\n"
+        f"{prompt_body}"
+    )
+
+    if state.corrections:
+        correction_text = "\n".join(
+            f"- Correction {c['index']}: {c['opinion']}" for c in state.corrections
+        )
+        prompt += f"\n\n## Previous Corrections Applied\n{correction_text}"
+
+    output, err = await opencode.send_prompt(prompt, timeout=300)
+    if err:
+        await push_log(state, f"codex stderr: {err}", "warn")
+
+    await push_log(state, "Codex requirement analysis completed; parsing result...")
+
+    data = extract_json(output)
+    if not data:
+        await push_log(state, f"Codex raw output (first 500 chars): {output[:500]}")
+        await push_error(state, "Failed to parse OpenCode output")
+        raise ValueError("Failed to parse OpenCode output")
+
+    state.structured_requirement = data
+    state.transition("done")
+    await push_log(state, "Requirement structuring completed")
+    await push_result(state, Stage.GENERATING_SPEC, data)
+    await push_stage(state)
+
+
+async def run_stage_2(state: TaskState) -> None:
+    """Retrieve selected asset details and business APIs from Registry."""
+    await push_log(state, "Fetching selected asset details...")
+    await push_stage(state, Stage.RETRIEVING_ASSETS)
+
+    structured = state.structured_requirement or {}
+    business_type = structured.get("business_type") or state.business_type or "EFICC"
+    asset_ids = _collect_candidate_asset_ids(structured)
+
+    if not asset_ids and business_type == "EFICC":
+        asset_ids = [
+            "eficc-buy-order-panel",
+            "eficc-kline-market-chart",
+            "eficc-trade-market-layout",
+        ]
+
+    asset_details = await registry_client.get_asset_details(asset_ids)
+    business_apis = await registry_client.get_business_apis(business_type)
+    assets = {
+        "source": "mock-registry-api",
+        "business_type": business_apis["business_type"],
+        "selected_asset_ids": asset_ids,
+        "asset_details": asset_details,
+        "business_apis": business_apis,
+    }
+    state.candidate_assets = assets
+
+    await push_log(
+        state,
+        (
+            "Asset details loaded: "
+            f"{len(asset_details.get('components', []))} components, "
+            f"{len(asset_details.get('templates', []))} templates, "
+            f"{len(business_apis.get('apis', []))} APIs"
+        ),
+    )
+    state.transition("done")
+    await push_result(state, Stage.RETRIEVING_ASSETS, assets)
+    await push_stage(state)
+
 
 async def _run_stage_with_review(
     state: TaskState,

@@ -3,7 +3,19 @@ import { useAgentStore } from "../stores/agentStore";
 
 type EventHandler = (event: WSEvent) => void;
 
-const WS_BASE = "ws://localhost:8000";
+function getWsBase(): string {
+  const envBase = import.meta.env.VITE_WS_BASE;
+  if (envBase) return envBase;
+
+  const apiBase = import.meta.env.VITE_API_BASE;
+  if (apiBase?.startsWith("http")) return apiBase.replace(/^http/, "ws");
+
+  const protocol = window.location.protocol === "https:" ? "wss:" : "ws:";
+  const path = apiBase || "/a2uiapi";
+  return `${protocol}//${window.location.host}${path}`;
+}
+
+const WS_BASE = getWsBase();
 const MAX_RECONNECT_ATTEMPTS = 3;
 const RECONNECT_BASE_DELAY = 1000; // 1s
 const HEARTBEAT_INTERVAL = 30000; // 30s

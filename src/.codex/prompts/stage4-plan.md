@@ -32,6 +32,7 @@ Generate a detailed, executable implementation plan. This plan will be reviewed 
 5. List pre-checks that must be verified before implementation
 6. Estimate effort for each step
 7. Follow constraints strictly — do not plan modifications to prohibited files
+8. Write all user-facing text values in Simplified Chinese, including `overview`, step `action`, step `details`, risk `description`, risk `mitigation`, risk `fallback`, pre-check `item`, `how_to_verify`, and effort descriptions. Keep file paths, component names, package names, commands, and enum values unchanged.
 
 ## Output Schema
 
@@ -78,3 +79,4 @@ Generate a detailed, executable implementation plan. This plan will be reviewed 
 - Risk `level` is the impact × likelihood assessment
 - `pre_checks` should catch environment issues before they block implementation
 - Do NOT include steps that modify `src/components/layout/`, `App.tsx` routes, or database schemas
+- The JSON field names must remain in English, but natural-language field values must be Simplified Chinese.

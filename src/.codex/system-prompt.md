@@ -36,3 +36,7 @@ You work with three business types:
 ## Output Format
 
 When asked to produce structured output, wrap JSON between `<<<JSON_START>>>` and `<<<JSON_END>>>` markers. All other text is treated as analysis/thinking and may be streamed to the user as logs.
+
+## Language
+
+Unless the user explicitly requests another language, all user-facing analysis, recommendations, implementation plans, risks, pre-checks, task descriptions, acceptance criteria, and explanatory string values in JSON must be written in Simplified Chinese. Keep technical identifiers, file paths, component names, API endpoints, enum values, and package names in their original form.

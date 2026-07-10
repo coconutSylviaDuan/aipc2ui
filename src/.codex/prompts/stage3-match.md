@@ -29,6 +29,7 @@ Evaluate whether the pulled assets satisfy the structured requirement. Decide wh
 5. Score each component/template across function, interface, UI, extendability, and risk.
 6. Identify gaps only when Registry detail payload cannot cover the requirement.
 7. The recommendation must describe the intended implementation path, but must not contain generated page code.
+8. Write all user-facing text values in Simplified Chinese, including `modifications_needed`, gap `description`, gap `suggestion`, API `capability`, and `recommendation`. Keep asset ids, component names, API endpoints, enum values, and file paths unchanged.
 
 ## Output Schema
 
@@ -97,3 +98,4 @@ Evaluate whether the pulled assets satisfy the structured requirement. Decide wh
 - `decision` follows the matrix: 80+ = `use`, 60-79 = `extend`, 40-59 = `create`, below 40 = `skip`.
 - If an asset is already suitable and only needs composition/wiring, use `decision: "use"`.
 - If Stage 1 requires `available cash query`, match it to an available business API such as `api-available-cash` when present.
+- The JSON field names must remain in English, but natural-language field values must be Simplified Chinese.

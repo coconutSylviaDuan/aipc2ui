@@ -324,7 +324,7 @@ async def run_stage_4(state: TaskState, opencode: OpenCodeCLI) -> None:
     template = await load_prompt_template("stage4-plan.md")
     prompt = fill_template(
         template,
-        confirmed_requirement=json.dumps(state.match_result, ensure_ascii=False, indent=2),
+        confirmed_requirement=json.dumps(state.structured_requirement, ensure_ascii=False, indent=2),
         confirmed_matches=json.dumps(state.match_result, ensure_ascii=False, indent=2),
         constraints=constraints,
     )
@@ -352,13 +352,14 @@ async def run_stage_5(state: TaskState, opencode: OpenCodeCLI) -> None:
     await push_log(state, "正在生成任务清单...")
     await push_stage(state, Stage.GENERATING_TASKS)
 
-    prompt = f"""Based on the confirmed implementation plan below, generate a detailed task list in Markdown format.
-Each task must include: task ID, description, dependencies, acceptance criteria, files involved.
+    prompt = f"""请基于下面已确认的实施计划，生成一份详细的 Markdown 格式任务清单。
+除任务 ID、文件路径、组件名、API 路径、命令和技术标识外，所有说明性内容必须使用简体中文。
+每个任务必须包含：任务 ID、任务描述、依赖任务、验收标准、涉及文件。
 
 ## Plan
 {json.dumps(state.plan, ensure_ascii=False, indent=2)}
 
-Generate tasks.md content:"""
+请生成 tasks.md 内容："""
 
     output, err = await opencode.send_prompt(prompt, timeout=300)
     state.tasks_markdown = output
